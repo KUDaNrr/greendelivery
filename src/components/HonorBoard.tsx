@@ -78,7 +78,7 @@ export default function HonorBoard() {
                   <div className="medal">{MEDALS[i]}</div>
                   <Avatar e={e} lg />
                   <b>{e.nickname}</b>
-                  <div className="muted small">{s.trips} {s.trips === 1 ? 'рейс' : s.trips < 5 ? 'рейса' : 'рейсов'} · {Math.round(s.km)} км</div>
+                  <div className="muted small">{s.trips} {s.trips === 1 ? 'рейс' : s.trips < 5 ? 'рейса' : 'рейсов'}</div>
                   <div className="small">{money(Math.round(s.earned))}{s.reviews > 0 && <> · <span className="gold">★ {s.rating.toFixed(1)}</span></>}</div>
                 </div>
               )
@@ -91,7 +91,6 @@ export default function HonorBoard() {
                   <td className="muted" style={{ width: 30 }}>{i + 4}</td>
                   <td><b>{byId.get(s.id)!.nickname}</b></td>
                   <td>{s.trips} рейс.</td>
-                  <td>{Math.round(s.km)} км</td>
                   <td>{money(Math.round(s.earned))}</td>
                   <td className="gold">{s.reviews ? `★ ${s.rating.toFixed(1)}` : ''}</td>
                 </tr>

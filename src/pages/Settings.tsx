@@ -3,7 +3,7 @@ import { db, useTable } from '../lib/store'
 import { Link } from 'react-router-dom'
 import { money } from '../lib/calc'
 import type { BonusRule } from '../lib/types'
-import { ErrorBox, Field, useAction } from '../components/ui'
+import { ErrorBox, useAction } from '../components/ui'
 import VkNotifySettings from '../components/VkNotifySettings'
 
 const ruleKind: Record<BonusRule['kind'], string> = {
@@ -12,10 +12,8 @@ const ruleKind: Record<BonusRule['kind'], string> = {
 
 export default function Settings() {
   const { rows: rules } = useTable('bonus_rules')
-  const { rows: company } = useTable('company_info')
   const { busy, error, run } = useAction()
   const [nr, setNr] = useState<Partial<BonusRule>>({ name: '', kind: 'per_waybill', value: 1000 })
-  const c = company[0]
 
   const updRule = (r: BonusRule, patch: Partial<BonusRule>) => run(() => db.update('bonus_rules', r.id, patch))
 
@@ -38,7 +36,7 @@ export default function Settings() {
             {rules.map(r => (
               <tr key={r.id}>
                 <td><input defaultValue={r.name} onBlur={e => e.target.value !== r.name && updRule(r, { name: e.target.value })} /></td>
-                <td className="muted">{ruleKind[r.kind]}</td>
+                <td className="muted">{r.kind === 'per_km' ? 'не работает: расстояние убрано, удалите правило' : ruleKind[r.kind]}</td>
                 <td style={{ width: 140 }}><input type="number" defaultValue={r.value} onBlur={e => Number(e.target.value) !== r.value && updRule(r, { value: Number(e.target.value) })} /></td>
                 <td><input type="checkbox" checked={r.active} onChange={e => updRule(r, { active: e.target.checked })} /></td>
                 <td className="right"><button className="ghost" disabled={busy} onClick={() => run(() => db.remove('bonus_rules', r.id))}>Удалить</button></td>
@@ -48,7 +46,7 @@ export default function Settings() {
               <td><input placeholder="Название правила" value={nr.name} onChange={e => setNr({ ...nr, name: e.target.value })} /></td>
               <td>
                 <select value={nr.kind} onChange={e => setNr({ ...nr, kind: e.target.value as BonusRule['kind'] })}>
-                  {Object.entries(ruleKind).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  {Object.entries(ruleKind).filter(([k]) => k !== 'per_km').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               </td>
               <td><input type="number" value={nr.value} onChange={e => setNr({ ...nr, value: Number(e.target.value) })} /></td>
@@ -59,21 +57,9 @@ export default function Settings() {
             </tr>
           </tbody>
         </table>
-        <div className="muted small mt">Пример: рейс 20 км за {money(100000)} даёт премию {money(rules.filter(r => r.active).reduce((a, r) => a + (r.kind === 'per_waybill' ? r.value : r.kind === 'per_km' ? r.value * 20 : r.value * 1000), 0))}.</div>
+        <div className="muted small mt">Пример: рейс за {money(100000)} даёт премию {money(rules.filter(r => r.active).reduce((a, r) => a + (r.kind === 'per_waybill' ? r.value : r.kind === 'per_km' ? 0 : r.value * 1000), 0))}.</div>
       </div>
 
-      {c && (
-        <div className="card">
-          <h2>Карта</h2>
-          <div className="form" style={{ maxWidth: 420 }}>
-            <Field label="Масштаб: км на 1 пиксель карты (карта 3072 px)">
-              <input type="number" step={0.001} defaultValue={c.settings.km_per_px ?? 0.01}
-                onBlur={e => run(() => db.update('company_info', 1, { settings: { ...c.settings, km_per_px: Number(e.target.value) } }))} />
-            </Field>
-          </div>
-          <div className="muted small mt">Сейчас вся карта по ширине ≈ {Math.round(3072 * (c.settings.km_per_px ?? 0.01))} км. Расстояние в путевых листах считается по этому масштабу.</div>
-        </div>
-      )}
 
       <VkNotifySettings />
     </div>

@@ -38,7 +38,7 @@ export default function Waybills() {
       </div>
       <div className="card table-wrap" style={{ padding: 0 }}>
         <table>
-          <thead><tr><th>№</th><th>Маршрут</th><th>Груз / клиент</th><th>Водитель</th><th>Км</th><th>Стоимость</th><th>Премия</th><th>Статус</th><th>Создан</th></tr></thead>
+          <thead><tr><th>№</th><th>Маршрут</th><th>Груз / клиент</th><th>Водитель</th><th>Стоимость</th><th>Премия</th><th>Статус</th><th>Создан</th></tr></thead>
           <tbody>
             {list.map(w => (
               <tr key={w.id} style={{ cursor: 'pointer' }} onClick={() => nav(`/waybills/${w.id}`)}>
@@ -46,7 +46,6 @@ export default function Waybills() {
                 <td>{w.from_label || '?'} → {w.to_label || '?'}</td>
                 <td>{w.cargo || '—'}{w.client && <div className="muted small">{w.client}</div>}</td>
                 <td>{driversOf(w).map(name).join(', ') || '—'}</td>
-                <td>{w.distance_km}</td>
                 <td className="nowrap">{money(w.price)}</td>
                 <td className="nowrap">{w.bonus ? money(w.bonus) : '—'}</td>
                 <td><span className={statusBadge[w.status]}>{statusTitle[w.status]}</span></td>

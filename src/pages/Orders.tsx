@@ -58,7 +58,7 @@ export default function Orders() {
                 <h2 style={{ margin: 0 }}>№{o.number} · {o.from_label} → {o.to_label}</h2>
                 <span className={st.badge}>{st.title}</span>
               </div>
-              <div className="muted">{services.find(s => s.id === o.service_id)?.name ?? '—'}{o.cargo ? ` · ${o.cargo}` : ''}{o.weight_t ? ` · ${o.weight_t} т` : ''}{o.distance_km ? ` · ~${o.distance_km} км` : ''}</div>
+              <div className="muted">{services.find(s => s.id === o.service_id)?.name ?? '—'}{o.cargo ? ` · ${o.cargo}` : ''}{o.weight_t ? ` · ${o.weight_t} т` : ''}</div>
               {o.vehicle_type_id && (
                 <div className="row nowrap">
                   <Photo small src={typePhoto(o.vehicle_type_id)} alt="" />

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { db, useTable } from '../lib/store'
 import { approveWaybill, log, syncOrder } from '../lib/actions'
-import { callTotal, crewOf, crewType, driversOf, fmtDateTime, money, routeKm, servicePrice, statusTitle, waybillBonus } from '../lib/calc'
+import { callTotal, crewOf, crewType, driversOf, fmtDateTime, money, servicePrice, statusTitle, waybillBonus } from '../lib/calc'
 import { loadPlaces, placeName, type Place } from '../lib/wikimap'
 import { buildRoute } from '../lib/roads'
 import type { CrewMember, Point, Waybill } from '../lib/types'
@@ -24,7 +24,6 @@ export default function WaybillEdit() {
   const { me, can } = useAuth()
   const { rows: waybills, loaded } = useTable('waybills')
   const { rows: services } = useTable('services')
-  const { rows: company } = useTable('company_info')
   const { rows: rules } = useTable('bonus_rules')
   const { rows: orders } = useTable('orders')
   const { rows: clients } = useTable('clients')
@@ -39,7 +38,6 @@ export default function WaybillEdit() {
   const [w, setW] = useState<Partial<Waybill> | null>(id === 'new' ? blank(me?.id ?? null) : null)
   const [manualPrice, setManualPrice] = useState(false)
   const { busy, error, run } = useAction()
-  const kmPerPx = company[0]?.settings?.km_per_px ?? 0.01
   const manager = can('waybills')
   const isNew = id === 'new'
   const saved = waybills.find(x => x.id === id)
@@ -80,7 +78,7 @@ export default function WaybillEdit() {
   const setStops = (stops: Point[]) => {
     const route = buildRoute(stops)
     set({
-      stops, route, distance_km: stops.length > 1 ? routeKm(route, kmPerPx) : 0,
+      stops, route, distance_km: 0,
       from_label: stops[0] ? placeName(stops[0], places) : w.from_label,
       to_label: stops.length > 1 ? placeName(stops[stops.length - 1], places) : w.to_label,
     })
@@ -189,7 +187,6 @@ export default function WaybillEdit() {
                   ))}
                 </div>
               )}
-              <Field label="Расстояние, км"><input type="number" min={0} disabled={!editable} value={w.distance_km ?? 0} onChange={e => set({ distance_km: Number(e.target.value) })} title="Считается по маршруту, можно поправить" /></Field>
               <Field label="Стоимость, ₽">
                 <input type="number" disabled={!editable || (autoPrice !== null && !manualPrice)} value={price}
                   onChange={e => set({ price: Number(e.target.value) })} />

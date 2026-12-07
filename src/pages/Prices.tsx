@@ -41,7 +41,7 @@ export default function Prices() {
 }
 
 function ServiceCard({ s, onEdit }: { s: Service; onEdit?: () => void }) {
-  const [km, setKm] = useState(10)
+  const km = 0
   const [t, setT] = useState(1)
   const [mods, setMods] = useState<string[]>([])
   return (
@@ -59,11 +59,10 @@ function ServiceCard({ s, onEdit }: { s: Service; onEdit?: () => void }) {
       ) : (
         <>
           <div className="small muted">
-            {money(s.base_price)} + {money(s.per_km)}/км + {money(s.per_ton)}/т{s.min_price ? `, минимум ${money(s.min_price)}` : ''}
+            {money(s.base_price)} + {money(s.per_ton)}/т{s.min_price ? `, минимум ${money(s.min_price)}` : ''}
           </div>
           {s.modifiers.length > 0 && <div className="small muted">Надбавки: {s.modifiers.map(m => `${m.title} ×${m.factor}`).join(', ')}</div>}
           <div className="form" style={{ gridTemplateColumns: '1fr 1fr' }}>
-            <Field label="Расстояние, км"><input type="number" min={0} value={km} onChange={e => setKm(Number(e.target.value))} /></Field>
             <Field label="Вес, т"><input type="number" min={0} step={0.1} value={t} onChange={e => setT(Number(e.target.value))} /></Field>
           </div>
           {s.modifiers.length > 0 && (
@@ -118,7 +117,6 @@ function ServiceModal({ value, onClose }: { value: Partial<Service>; onClose: ()
           <Field label="Цена, ₽"><input {...num('price')} /></Field>
         ) : <>
           <Field label="Базовая цена, ₽"><input {...num('base_price')} /></Field>
-          <Field label="За км, ₽"><input {...num('per_km')} /></Field>
           <Field label="За тонну, ₽"><input {...num('per_ton')} /></Field>
           <Field label="Минимум, ₽"><input {...num('min_price')} /></Field>
         </>}
