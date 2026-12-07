@@ -4,6 +4,7 @@ import { supabase } from '../lib/backend'
 import { db, useTable } from '../lib/store'
 import type { CompanyInfo, LinkItem } from '../lib/types'
 import { Avatar, ErrorBox, Field, Modal, useAction } from '../components/ui'
+import { AppDownloadButton } from '../components/AppDownload'
 
 interface Leader { id: string; nickname: string; full_name: string; vk_url: string; vk_id: number | null; avatar_url: string; position: string; sort: number }
 
@@ -39,7 +40,10 @@ export default function About() {
           <h1>{c.name}</h1>
           <div className="sub">{c.slogan}</div>
         </div>
-        {can('company') && <button onClick={() => setEdit(true)}>Изменить</button>}
+        <div className="row">
+          {c.settings?.show_app !== false && <AppDownloadButton />}
+          {can('company') && <button onClick={() => setEdit(true)}>Изменить</button>}
+        </div>
         </div>
       </div>
       <div className="grid g2">
@@ -89,6 +93,7 @@ function CompanyModal({ c, onClose }: { c: CompanyInfo; onClose: () => void }) {
         <Field label="Название"><input value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
         <Field label="Слоган"><input value={v.slogan} onChange={e => setV({ ...v, slogan: e.target.value })} /></Field>
         <Field label="О компании" wide><textarea rows={6} value={v.about} onChange={e => setV({ ...v, about: e.target.value })} /></Field>
+        <label className="check wide"><input type="checkbox" checked={v.settings?.show_app !== false} onChange={e => setV({ ...v, settings: { ...v.settings, show_app: e.target.checked } })} /> Показывать кнопку «Наше приложение»</label>
         <div className="wide stack">
           <div className="muted small">Ссылки для связи</div>
           {v.links.map((l, i) => (
@@ -105,7 +110,7 @@ function CompanyModal({ c, onClose }: { c: CompanyInfo; onClose: () => void }) {
       <div className="row mt" style={{ justifyContent: 'flex-end' }}>
         <button onClick={onClose}>Отмена</button>
         <button className="primary" disabled={busy} onClick={() => run(async () => {
-          await db.update('company_info', 1, { name: v.name, slogan: v.slogan, about: v.about, links: v.links.filter(l => l.url), updated_at: new Date().toISOString() })
+          await db.update('company_info', 1, { name: v.name, slogan: v.slogan, about: v.about, links: v.links.filter(l => l.url), settings: v.settings, updated_at: new Date().toISOString() })
           onClose()
         })}>Сохранить</button>
       </div>

@@ -307,3 +307,14 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--green); }
 .crew-row select { width: 100%; min-width: 0; }
 .price-lines { display: flex; flex-direction: column; gap: 4px; }
 .price-lines > div { display: flex; justify-content: space-between; gap: 12px; }
+
+/* Staff rules and app download */
+.rules h3 { margin: 18px 0 8px; font-size: 16px; color: var(--green); }
+.rules h3:first-child { margin-top: 0; }
+.rules ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.rules li::marker { color: var(--green); }
+.rules p { margin: 0 0 8px; }
+.btn.big { padding: 12px 22px; font-size: 15px; border-radius: 14px; }
+.btn.small { padding: 6px 12px; font-size: 12px; }
+.app-dl { display: inline-flex; align-items: center; gap: 12px; align-self: flex-start; text-decoration: none; }
+.app-dl small { font-weight: 500; opacity: .75; }

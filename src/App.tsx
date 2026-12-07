@@ -18,6 +18,7 @@ import Settings from './pages/Settings'
 import Access from './pages/Access'
 import Orders from './pages/Orders'
 import Fleet from './pages/Fleet'
+import ForStaff from './pages/ForStaff'
 import { ClientOrder, MyOrders } from './pages/ClientOrders'
 import type { Perm } from './lib/types'
 
@@ -34,7 +35,8 @@ const STAFF_NAV: NavItem[] = [
   { to: '/finance', title: 'Финансы', icon: '📈', need: 'finance', section: 'Управление' },
   { to: '/access', title: 'Права доступа', icon: '🛡️', need: 'roles' },
   { to: '/settings', title: 'Настройки', icon: '⚙️', need: 'settings' },
-  { to: '/about', title: 'О компании', icon: 'ℹ️', need: 'public', section: 'Компания' },
+  { to: '/for-staff', title: 'Сотрудникам', icon: '📋', need: 'staff_member', section: 'Компания' },
+  { to: '/about', title: 'О компании', icon: 'ℹ️', need: 'public' },
   { to: '/prices', title: 'Цены', icon: '🏷️', need: 'public' },
 ]
 const CLIENT_NAV: NavItem[] = [
@@ -123,6 +125,7 @@ function Shell() {
           <Route path="/settings" element={<Guard need="settings"><Settings /></Guard>} />
           <Route path="/order" element={<Guard need="client"><ClientOrder /></Guard>} />
           <Route path="/my-orders" element={<Guard need="client"><MyOrders /></Guard>} />
+          <Route path="/for-staff" element={<Guard need="staff_member"><ForStaff /></Guard>} />
           <Route path="/about" element={<About />} />
           <Route path="/prices" element={<Prices />} />
           <Route path="*" element={<Navigate to="/" replace />} />
