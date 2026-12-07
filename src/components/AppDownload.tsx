@@ -17,19 +17,38 @@ const KINDS: { os: Os; test: RegExp; title: string; icon: string; hint: string }
   { os: 'linux', test: /\.deb$/i, title: 'Linux .deb', icon: '🐧', hint: 'Ubuntu, Debian, Mint' },
 ]
 
+// Last known release, used when GitHub's API is unavailable (it allows only 60 requests an hour per visitor).
+// Newer releases are picked up from the API automatically; this only needs updating occasionally.
+const FALLBACK_TAG = 'desktop-v0.1.1'
+const FALLBACK: Release = {
+  version: FALLBACK_TAG.replace(/^desktop-/, ''),
+  assets: [
+    ['GreenDelivery_0.1.1_x64-setup.exe', 2172670], ['GreenDelivery_0.1.1_x64_en-US.msi', 3186688],
+    ['GreenDelivery_0.1.1_universal.dmg', 6278353], ['GreenDelivery_0.1.1_amd64.AppImage', 81660408],
+    ['GreenDelivery_0.1.1_amd64.deb', 3348772],
+  ].map(([name, size]) => ({ name: String(name), size: Number(size), url: `https://github.com/${REPO}/releases/download/${FALLBACK_TAG}/${name}` })),
+}
+const CACHE_KEY = 'gd-app-release'
+
 let cache: Promise<Release | null> | null = null
 function loadRelease(): Promise<Release | null> {
+  let saved: { at: number; rel: Release } | null = null
+  try { saved = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') } catch { saved = null }
+  if (saved && Date.now() - saved.at < 3600_000) return Promise.resolve(saved.rel)
   // Newest published release with files; pre-releases count too (releases/latest skips them)
   cache ??= fetch(`https://api.github.com/repos/${REPO}/releases?per_page=10`)
-    .then(r => (r.ok ? r.json() : []))
+    .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() })
     .then((list: { draft: boolean; tag_name: string; assets: { name: string; browser_download_url: string; size: number }[] }[]) => {
       const j = list.find(r => !r.draft && r.assets?.length)
-      return j ? {
+      if (!j) return saved?.rel ?? FALLBACK
+      const rel = {
         version: String(j.tag_name ?? '').replace(/^desktop-/, ''),
         assets: j.assets.map(a => ({ name: a.name, url: a.browser_download_url, size: a.size })),
-      } : null
+      }
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), rel })) } catch { /* private mode */ }
+      return rel
     })
-    .catch(() => null)
+    .catch(() => saved?.rel ?? FALLBACK)
   return cache
 }
 
