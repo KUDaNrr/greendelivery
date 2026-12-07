@@ -58,6 +58,8 @@ export const db = {
   async update<T extends TableName>(t: T, id: string | number, patch: Partial<Row<T>>) {
     const r = await backend.update(t, id, patch); await load(t); return r
   },
+  /** Current cached rows (empty until some screen has loaded the table) */
+  peek<T extends TableName>(t: T) { return entry(t).rows as Row<T>[] },
   async remove(t: TableName, id: string | number) {
     await backend.remove(t, id); await load(t)
   },

@@ -1,7 +1,7 @@
 // Business operations shared by the screens.
 import { db } from './store'
 import { localDay, periodOf, periodTitle, today, waybillBonus } from './calc'
-import type { BonusRule, Employee, Payroll, Position, Waybill } from './types'
+import type { BonusRule, Employee, OrderStatus, Payroll, Position, Waybill } from './types'
 
 export async function log(actor: Employee | null, action: string, details = '', employeeId?: string | null) {
   if (!actor) return
@@ -24,6 +24,15 @@ export async function approveWaybill(w: Waybill, rules: BonusRule[], me: Employe
     })
   }
   await log(me, 'waybill_approved', `№${w.number}, премия ${bonus}`, w.driver_id)
+  await syncOrder(w.id, 'done')
+}
+
+/** Move the client order linked to a waybill along with it (the database does this too; this covers demo mode). */
+export async function syncOrder(waybillId: string, status: OrderStatus) {
+  try {
+    const o = db.peek('orders').find(x => x.waybill_id === waybillId && !['cancelled', 'rejected', 'done'].includes(x.status))
+    if (o && o.status !== status) await db.update('orders', o.id, { status })
+  } catch { /* no rights to orders: the database trigger handles it */ }
 }
 
 /** Bonus earned by each employee in a period, from approved waybills */
@@ -95,4 +104,9 @@ export const actionTitle: Record<string, string> = {
   warning_removed: 'снял выговор',
   absence: 'отметил отсутствие',
   transaction: 'добавил операцию',
+  order_accepted: 'принял заказ клиента',
+  order_rejected: 'отклонил заказ клиента',
+  position_changed: 'изменил должность',
+  admin_granted: 'выдал права админа',
+  admin_revoked: 'снял права админа',
 }

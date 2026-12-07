@@ -6,7 +6,22 @@ export interface Position {
   salary: number
   access: Exclude<Access, 'none'>
   sort: number
+  permissions: Perm[]
 }
+
+export type Perm = 'staff' | 'roles' | 'prices' | 'orders' | 'waybills' | 'finance' | 'payroll' | 'attendance' | 'company' | 'settings'
+export const PERMS: { key: Perm; title: string; hint: string }[] = [
+  { key: 'staff', title: 'Состав', hint: 'Добавлять и редактировать сотрудников, принимать заявки, выговоры, увольнения' },
+  { key: 'roles', title: 'Должности и права', hint: 'Назначать должности, выдавать «админа», настраивать права должностей' },
+  { key: 'prices', title: 'Цены', hint: 'Менять услуги и цены' },
+  { key: 'orders', title: 'Заказы клиентов', hint: 'Принимать и отклонять заказы, делать из них путевые листы' },
+  { key: 'waybills', title: 'Путевые листы', hint: 'Подтверждать рейсы и начислять премии, назначать водителей' },
+  { key: 'finance', title: 'Финансы', hint: 'Смотреть и вести доходы и расходы' },
+  { key: 'payroll', title: 'Зарплаты', hint: 'Формировать ведомость и выдавать зарплату' },
+  { key: 'attendance', title: 'Посещаемость', hint: 'Отмечать отсутствия, править смены' },
+  { key: 'company', title: 'Страница компании', hint: 'Редактировать «О компании» и ссылки' },
+  { key: 'settings', title: 'Настройки', hint: 'Бонусная система, масштаб карты' },
+]
 
 export interface Employee {
   id: string
@@ -22,7 +37,40 @@ export interface Employee {
   status: 'active' | 'pending' | 'fired'
   hired_at: string
   note: string
+  is_admin: boolean
   created_at: string
+}
+
+export interface Client {
+  id: string
+  user_id: string
+  nickname: string
+  full_name: string
+  vk_url: string
+  created_at: string
+}
+
+export type OrderStatus = 'new' | 'accepted' | 'in_progress' | 'done' | 'rejected' | 'cancelled'
+export interface Order {
+  id: string
+  number: number
+  client_id: string
+  service_id: string | null
+  cargo: string
+  from_label: string
+  to_label: string
+  weight_t: number
+  distance_km: number
+  modifiers: string[]
+  estimate: number
+  desired_time: string
+  comment: string
+  status: OrderStatus
+  staff_note: string
+  assigned_to: string | null
+  waybill_id: string | null
+  created_at: string
+  updated_at: string
 }
 
 export interface LinkItem { title: string; url: string }
@@ -155,10 +203,12 @@ export interface Tables {
   shifts: Shift
   absences: Absence
   activity_log: ActivityEntry
+  clients: Client
+  orders: Order
 }
 export type TableName = keyof Tables
 
 export const TABLES: TableName[] = [
   'positions', 'employees', 'company_info', 'services', 'bonus_rules', 'waybills',
-  'transactions', 'payrolls', 'shifts', 'absences', 'activity_log',
+  'transactions', 'payrolls', 'shifts', 'absences', 'activity_log', 'clients', 'orders',
 ]

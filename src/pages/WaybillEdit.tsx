@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { db, useTable } from '../lib/store'
-import { approveWaybill, log } from '../lib/actions'
+import { approveWaybill, log, syncOrder } from '../lib/actions'
 import { fmtDateTime, money, routeKm, servicePrice, statusTitle, waybillBonus } from '../lib/calc'
 import { loadPlaces, type Place } from '../lib/wikimap'
 import type { Point, Waybill } from '../lib/types'
@@ -23,18 +23,35 @@ export default function WaybillEdit() {
   const { rows: services } = useTable('services')
   const { rows: company } = useTable('company_info')
   const { rows: rules } = useTable('bonus_rules')
+  const { rows: orders } = useTable('orders')
+  const { rows: clients } = useTable('clients')
+  const [params] = useSearchParams()
+  const orderId = id === 'new' ? params.get('order') : null
+  const order = orders.find(o => o.id === orderId)
+  const [prefilled, setPrefilled] = useState(false)
   const { name } = useEmployees()
   const [places, setPlaces] = useState<Place[]>([])
   const [w, setW] = useState<Partial<Waybill> | null>(id === 'new' ? blank(me?.id ?? null) : null)
   const [manualPrice, setManualPrice] = useState(false)
   const { busy, error, run } = useAction()
   const kmPerPx = company[0]?.settings?.km_per_px ?? 0.01
-  const manager = can('manager')
+  const manager = can('waybills')
   const isNew = id === 'new'
   const saved = waybills.find(x => x.id === id)
 
   useEffect(() => { loadPlaces().then(setPlaces) }, [])
   useEffect(() => { if (!isNew && saved) setW(saved) }, [isNew, saved])
+  useEffect(() => {
+    if (!order || prefilled) return
+    const c = clients.find(x => x.id === order.client_id)
+    setPrefilled(true)
+    setW(prev => ({
+      ...prev!, cargo: order.cargo, service_id: order.service_id, from_label: order.from_label, to_label: order.to_label,
+      weight_t: order.weight_t, modifiers: order.modifiers, distance_km: order.distance_km,
+      client: c ? `${c.nickname}${c.vk_url ? ' (' + c.vk_url + ')' : ''}` : '',
+      notes: [order.desired_time && `Желаемое время: ${order.desired_time}`, order.comment].filter(Boolean).join('\n'),
+    }))
+  }, [order, clients, prefilled])
 
   const service = services.find(s => s.id === w?.service_id)
   const autoPrice = useMemo(() => service && w ? servicePrice(service, w.distance_km ?? 0, w.weight_t ?? 0, w.modifiers ?? []) : null,
@@ -71,6 +88,11 @@ export default function WaybillEdit() {
     if (isNew) {
       const r = await db.insert('waybills', { ...payload(), status: 'planned', bonus: 0, created_by: me!.id })
       await log(me, 'waybill_created', `№${r.number}`, r.driver_id)
+      if (order) {
+        try {
+          await db.update('orders', order.id, { waybill_id: r.id, status: 'accepted', assigned_to: order.assigned_to ?? me!.id })
+        } catch (e) { console.warn('order link', e) }
+      }
       nav(`/waybills/${r.id}`, { replace: true })
     } else {
       await db.update('waybills', w.id!, payload())
@@ -83,6 +105,7 @@ export default function WaybillEdit() {
     if (status === 'done') patch.finished_at = now
     await db.update('waybills', w.id!, patch)
     await log(me, action, `№${w.number}`, w.driver_id)
+    if (status === 'in_progress' || status === 'done') await syncOrder(w.id!, 'in_progress')
   })
   const approve = () => run(async () => {
     await db.update('waybills', w.id!, payload())
@@ -98,6 +121,7 @@ export default function WaybillEdit() {
         <div className="row">
           <Link to="/waybills">← Путевые листы</Link>
           <h1>{isNew ? 'Новый путевой лист' : `Путевой лист №${w.number}`}</h1>
+          {order && <span className="badge blue">по заказу №{order.number}</span>}
           {!isNew && <span className={statusBadge[w.status!]}>{statusTitle[w.status!]}</span>}
         </div>
         <div className="row">

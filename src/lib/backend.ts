@@ -59,7 +59,7 @@ class SupabaseBackend implements Backend {
 }
 
 // ── Demo mode: data lives in this browser; tabs stay in sync via BroadcastChannel ──
-const LS = 'gd-demo-v1'
+const LS = 'gd-demo-v2'
 type DemoDb = { [K in TableName]: Row<K>[] } & { seq: number }
 
 function freshDemo(): DemoDb {
@@ -69,7 +69,7 @@ function freshDemo(): DemoDb {
     company_info: [structuredClone(seedCompany)],
     services: structuredClone(seedServices),
     bonus_rules: structuredClone(seedBonusRules),
-    waybills: [], transactions: structuredClone(seedTransactions), payrolls: [], shifts: [], absences: [], activity_log: [],
+    waybills: [], transactions: structuredClone(seedTransactions), payrolls: [], shifts: [], absences: [], activity_log: [], clients: [], orders: [],
     seq: 0,
   }
 }
@@ -102,7 +102,7 @@ class DemoBackend implements Backend {
   async insert<T extends TableName>(t: T, row: Partial<Row<T>>) {
     const now = new Date().toISOString()
     const full = { id: crypto.randomUUID(), created_at: now, ...row } as Record<string, unknown>
-    if (t === 'waybills' && full.number == null) full.number = ++this.db.seq
+    if ((t === 'waybills' || t === 'orders') && full.number == null) full.number = ++this.db.seq
     if (t === 'activity_log' && !full.at) full.at = now
     ;(this.db[t] as unknown[]).push(full)
     this.save(t)

@@ -16,7 +16,9 @@ export default function Staff() {
   const [showFired, setShowFired] = useState(false)
   const [edit, setEdit] = useState<Partial<Employee> | null>(null)
   const { error, run } = useAction()
-  const manager = can('manager')
+  const manager = can('staff')
+  const canRoles = can('roles')
+  const protectedEmp = (e: Employee) => !canRoles && (e.is_admin || !!posOf(e)?.permissions?.includes('roles'))
   const posOf = (e: Employee) => positions.find(p => p.id === e.position_id)
 
   const pending = employees.filter(e => e.link_status === 'pending' || e.status === 'pending')
@@ -94,7 +96,7 @@ export default function Staff() {
                   </td>
                   <td className="nowrap">{p ? money(p.salary) : '—'}</td>
                   <td className="nowrap">{fmtDate(e.hired_at)}</td>
-                  {manager && <td className="right"><button className="ghost" onClick={() => setEdit(e)}>Изменить</button></td>}
+                  {manager && <td className="right">{!protectedEmp(e) && <button className="ghost" onClick={() => setEdit(e)}>Изменить</button>}</td>}
                 </tr>
               )
             })}
@@ -115,10 +117,13 @@ function EmployeeModal({ value, onClose }: { value: Partial<Employee>; onClose: 
   const { busy, error, run } = useAction()
   const set = (patch: Partial<Employee>) => setE({ ...e, ...patch })
   const isNew = !value.id
+  const canRoles = can('roles')
+  const trainee = positions.find(p => p.name === 'Стажёр')
 
   const save = () => run(async () => {
     const data = {
-      nickname: e.nickname?.trim(), full_name: e.full_name ?? '', position_id: e.position_id ?? null,
+      nickname: e.nickname?.trim(), full_name: e.full_name ?? '',
+      position_id: canRoles ? e.position_id ?? null : isNew ? trainee?.id ?? null : value.position_id ?? null,
       vk_url: e.vk_url ?? '', warnings: e.warnings ?? 0, status: e.status ?? 'active',
       hired_at: e.hired_at ?? today(), note: e.note ?? '',
     }
@@ -140,12 +145,15 @@ function EmployeeModal({ value, onClose }: { value: Partial<Employee>; onClose: 
         <Field label="Игровой ник"><input value={e.nickname ?? ''} onChange={x => set({ nickname: x.target.value })} placeholder="Ivan_Ivanov" /></Field>
         <Field label="ФИО персонажа"><input value={e.full_name ?? ''} onChange={x => set({ full_name: x.target.value })} /></Field>
         <Field label="Должность">
-          <select value={e.position_id ?? ''} onChange={x => set({ position_id: x.target.value || null })}>
-            <option value="">—</option>
-            {[...positions].sort((a, b) => a.sort - b.sort)
-              .filter(p => can('leader') || p.access !== 'leader')
-              .map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          {canRoles ? (
+            <select value={e.position_id ?? ''} onChange={x => set({ position_id: x.target.value || null })}>
+              <option value="">—</option>
+              {[...positions].sort((a, b) => a.sort - b.sort).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          ) : (
+            <input disabled value={(isNew ? trainee?.name : positions.find(p => p.id === value.position_id)?.name) ?? '—'}
+              title="Должности назначает директор в меню «Права доступа»" />
+          )}
         </Field>
         <Field label="Ссылка на ВК"><input value={e.vk_url ?? ''} onChange={x => set({ vk_url: x.target.value })} placeholder="https://vk.com/..." /></Field>
         <Field label="Выговоры"><input type="number" min={0} max={3} value={e.warnings ?? 0} onChange={x => set({ warnings: Number(x.target.value) })} /></Field>

@@ -9,7 +9,7 @@ export default function Prices() {
   const { can } = useAuth()
   const { rows: services } = useTable('services')
   const [edit, setEdit] = useState<Partial<Service> | null>(null)
-  const manager = can('manager')
+  const manager = can('prices')
   const list = [...services].filter(s => s.active || manager).sort((a, b) => a.sort - b.sort)
 
   return (

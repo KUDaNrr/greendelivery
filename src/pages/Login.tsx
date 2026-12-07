@@ -9,6 +9,7 @@ export default function Login() {
   const auth = useAuth()
   const { rows: company } = useTable('company_info')
   const name = company[0]?.name ?? 'GreenDelivery'
+  const [who, setWho] = useState<'staff' | 'client'>(auth.isAnonSession ? 'client' : 'staff')
 
   return (
     <div className="center-page">
@@ -16,9 +17,15 @@ export default function Login() {
         <div className="brand" style={{ flexDirection: 'column', padding: 0 }}>
           <span className="logo">G</span>
           <div style={{ fontSize: 22 }}>{name}</div>
-          <div className="muted small" style={{ fontWeight: 400 }}>Рабочее пространство сотрудников</div>
+          <div className="muted small" style={{ fontWeight: 400 }}>Транспортная компания · {who === 'staff' ? 'вход для сотрудников' : 'заказ перевозки'}</div>
         </div>
-        {backend.mode === 'demo' ? <DemoLogin /> : !auth.signedIn ? <VkLogin /> : !auth.me ? <Register /> : <Pending />}
+        <div className="who-switch">
+          <button type="button" className={who === 'client' ? 'on' : ''} onClick={() => setWho('client')}><span>📦</span>Я клиент<small>Заказать перевозку</small></button>
+          <button type="button" className={who === 'staff' ? 'on' : ''} onClick={() => setWho('staff')}><span>👷</span>Я сотрудник<small>Вход в рабочий кабинет</small></button>
+        </div>
+        {who === 'client' ? <ClientLogin />
+          : backend.mode === 'demo' ? <DemoLogin />
+          : !auth.signedIn || auth.isAnonSession ? <VkLogin /> : !auth.me ? <Register /> : <Pending />}
         <ErrorBox error={auth.error} />
         <div className="row" style={{ justifyContent: 'center' }}>
           <Link to="/about">О компании</Link>·<Link to="/prices">Цены на услуги</Link>
@@ -119,5 +126,23 @@ function DemoLogin() {
       </select>
       <button className="primary" disabled={!id} onClick={() => loginDemo(id)}>Войти</button>
     </div>
+  )
+}
+
+function ClientLogin() {
+  const { loginClient } = useAuth()
+  const [nick, setNick] = useState('')
+  const [fio, setFio] = useState('')
+  const [vk, setVk] = useState('')
+  const { busy, error, run } = useAction()
+  return (
+    <form className="stack" style={{ textAlign: 'left' }} onSubmit={e => { e.preventDefault(); run(() => loginClient(nick, fio, vk)) }}>
+      <div className="muted small">Регистрация не нужна. Оставьте данные для связи, и сможете оформить заказ и следить за его статусом.</div>
+      <Field label="Игровой ник"><input required value={nick} onChange={e => setNick(e.target.value)} placeholder="Ivan_Ivanov" /></Field>
+      <Field label="ФИО персонажа"><input value={fio} onChange={e => setFio(e.target.value)} placeholder="Иванов Иван Иванович" /></Field>
+      <Field label="ВК для связи"><input required value={vk} onChange={e => setVk(e.target.value)} placeholder="https://vk.com/..." /></Field>
+      <ErrorBox error={error} />
+      <button className="primary big" disabled={busy} style={{ justifyContent: 'center' }}>Продолжить к заказу →</button>
+    </form>
   )
 }
