@@ -251,3 +251,4 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--green); }
 .price-big { font-family: Manrope, sans-serif; font-size: 30px; font-weight: 800; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .person { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); transition: transform .2s, box-shadow .2s, border-color .2s; }
 .person:hover { transform: translateY(-2px); border-color: var(--line-hi); box-shadow: var(--glow); }
+.row.nowrap { flex-wrap: nowrap; }
