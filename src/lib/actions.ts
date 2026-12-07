@@ -103,6 +103,7 @@ export const actionTitle: Record<string, string> = {
   employee_fired: 'уволил сотрудника',
   employee_deleted: 'удалил сотрудника',
   password_reset: 'сбросил пароль',
+  password_recovered: 'восстановил пароль через ВК',
   review_deleted: 'удалил отзыв',
   online_imported: 'загрузил онлайн из ЛК',
   warning: 'выдал выговор',

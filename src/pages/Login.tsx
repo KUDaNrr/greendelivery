@@ -5,6 +5,7 @@ import { backend } from '../lib/backend'
 import { useTable } from '../lib/store'
 import { ErrorBox, Field, useAction } from '../components/ui'
 import { Disclaimer, setGuest } from '../components/Disclaimer'
+import { RecoverPassword } from '../components/Passwords'
 
 export default function Login() {
   const auth = useAuth()
@@ -41,13 +42,16 @@ export default function Login() {
 
 function VkLogin() {
   const { loginVk, loginPassword, signUp, vkEnabled } = useAuth()
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [mode, setMode] = useState<'login' | 'signup' | 'recover'>('login')
+  const [recovered, setRecovered] = useState(false)
   const [nick, setNick] = useState('')
   const [pass, setPass] = useState('')
   const [pass2, setPass2] = useState('')
   const [fio, setFio] = useState('')
   const [vk, setVk] = useState('')
   const { busy, error, run, setError } = useAction()
+
+  if (mode === 'recover') return <RecoverPassword initialNick={nick} onCancel={() => setMode('login')} onDone={n => { setNick(n); setPass(''); setRecovered(true); setMode('login') }} />
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -74,7 +78,8 @@ function VkLogin() {
         <Field label="Ссылка на ВК (необязательно)"><input value={vk} onChange={e => setVk(e.target.value)} placeholder="https://vk.com/..." /></Field>
         <div className="muted small">Не используйте пароль от игры. Если ваш ник уже есть в штате, руководство подтвердит, что это вы.</div>
       </>}
-      {mode === 'login' && <div className="muted small">Забыли пароль? Напишите директору: он задаст вам новый в разделе «Штат».</div>}
+      {mode === 'login' && recovered && <div className="small">✅ Пароль изменён, войдите с новым.</div>}
+      {mode === 'login' && <button type="button" className="ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => { setError(''); setMode('recover') }}>Забыли пароль?</button>}
       <ErrorBox error={error} />
       <button className="primary" disabled={busy} style={{ justifyContent: 'center' }}>{mode === 'login' ? 'Войти' : 'Зарегистрироваться'}</button>
       {vkEnabled && <button type="button" className="vk" style={{ justifyContent: 'center' }} onClick={loginVk}>Войти через ВКонтакте</button>}
