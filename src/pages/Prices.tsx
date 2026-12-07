@@ -19,7 +19,7 @@ export default function Prices() {
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="page-head">
-        <div><h1>Цены на услуги</h1><div className="sub">Фиксированные тарифы и калькулятор для перевозок по расстоянию и весу</div></div>
+        <div><h1>Цены на услуги</h1><div className="sub">Фиксированные тарифы и калькулятор для перевозок по весу</div></div>
         {manager && <button className="primary" onClick={() => setEdit({ pricing: 'fixed', active: true, modifiers: [], sort: 100 })}>+ Услуга</button>}
       </div>
       <div className="grid g3" style={{ alignItems: 'start' }}>
