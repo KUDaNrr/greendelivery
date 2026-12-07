@@ -120,6 +120,13 @@ function EmployeeModal({ value, onClose }: { value: Partial<Employee>; onClose: 
   const canRoles = can('roles')
   const trainee = positions.find(p => p.name === 'Стажёр')
 
+  const [confirmDel, setConfirmDel] = useState(false)
+  const remove = () => run(async () => {
+    await log(me, 'employee_deleted', value.nickname ?? '', null)
+    await db.remove('employees', value.id!)
+    onClose()
+  })
+
   const save = () => run(async () => {
     const data = {
       nickname: e.nickname?.trim(), full_name: e.full_name ?? '',
@@ -174,10 +181,24 @@ function EmployeeModal({ value, onClose }: { value: Partial<Employee>; onClose: 
         </div>
       )}
       <div className="mt"><ErrorBox error={error} /></div>
-      <div className="row mt" style={{ justifyContent: 'flex-end' }}>
-        <button onClick={onClose}>Отмена</button>
-        <button className="primary" disabled={busy} onClick={save}>Сохранить</button>
+      <div className="row mt between">
+        <div>
+          {!isNew && canRoles && value.id !== me?.id && (
+            confirmDel ? (
+              <div className="row">
+                <span className="small" style={{ color: 'var(--red)' }}>Удалить {value.nickname} навсегда?</span>
+                <button className="danger" disabled={busy} onClick={remove}>Да, удалить</button>
+                <button className="ghost" onClick={() => setConfirmDel(false)}>Нет</button>
+              </div>
+            ) : <button className="danger" onClick={() => setConfirmDel(true)} title="Полностью убрать сотрудника из базы">🗑 Удалить сотрудника</button>
+          )}
+        </div>
+        <div className="row">
+          <button onClick={onClose}>Отмена</button>
+          <button className="primary" disabled={busy} onClick={save}>Сохранить</button>
+        </div>
       </div>
+      {!isNew && canRoles && !confirmDel && <div className="muted small mt">Удаление стирает сотрудника, его смены, выговоры и выплаты. Путевые листы и операции останутся без имени. Чтобы сохранить историю, лучше поставить статус «Уволен».</div>}
     </Modal>
   )
 }

@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { backend } from '../lib/backend'
 import { useTable } from '../lib/store'
 import { ErrorBox, Field, useAction } from '../components/ui'
+import { Disclaimer, setGuest } from '../components/Disclaimer'
 
 export default function Login() {
   const auth = useAuth()
   const { rows: company } = useTable('company_info')
   const name = company[0]?.name ?? 'GreenDelivery'
   const [who, setWho] = useState<'staff' | 'client'>(auth.isAnonSession ? 'client' : 'staff')
+  const nav = useNavigate()
 
   return (
     <div className="center-page">
@@ -27,9 +29,11 @@ export default function Login() {
           : backend.mode === 'demo' ? <DemoLogin />
           : !auth.signedIn || auth.isAnonSession ? <VkLogin /> : !auth.me ? <Register /> : <Pending />}
         <ErrorBox error={auth.error} />
+        <button type="button" className="ghost guest-btn" onClick={() => { setGuest(true); nav('/about') }}>👀 Продолжить как гость</button>
         <div className="row" style={{ justifyContent: 'center' }}>
           <Link to="/about">О компании</Link>·<Link to="/prices">Цены на услуги</Link>
         </div>
+        <Disclaimer compact />
       </div>
     </div>
   )

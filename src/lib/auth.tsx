@@ -186,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (supabase) await supabase.auth.signOut()
     localStorage.removeItem(DEMO_KEY); setDemoId(null)
     localStorage.removeItem(DEMO_CLIENT_KEY); setDemoClientId(null)
+    localStorage.removeItem('gd-guest')
   }, [])
 
   const meta = session?.user.user_metadata ?? {}
