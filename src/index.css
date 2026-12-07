@@ -352,3 +352,8 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--green); }
 .podium-place.p2 { order: 1; }
 .podium-place.p3 { order: 3; }
 @media (max-width: 700px) { .podium { grid-template-columns: 1fr; } .podium-place { order: 0 !important; } }
+
+/* In-game online */
+.online-bar { display: inline-block; vertical-align: middle; width: 90px; height: 6px; margin-left: 10px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; }
+.online-bar i { display: block; height: 100%; background: var(--grad); border-radius: 99px; }
+.online-bar i.low { background: var(--red); }

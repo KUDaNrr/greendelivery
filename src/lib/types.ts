@@ -249,6 +249,18 @@ export interface Review {
   created_at: string
 }
 
+export interface GameOnline {
+  id: string
+  week_start: string
+  nickname: string
+  employee_id: string | null
+  game_rank: string
+  minutes: number
+  last_login: string | null
+  imported_at: string
+  imported_by: string | null
+}
+
 export interface Tables {
   positions: Position
   employees: Employee
@@ -267,11 +279,12 @@ export interface Tables {
   vehicle_models: VehicleModel
   fleet: FleetVehicle
   reviews: Review
+  game_online: GameOnline
 }
 export type TableName = keyof Tables
 
 export const TABLES: TableName[] = [
   'positions', 'employees', 'company_info', 'services', 'bonus_rules', 'waybills',
   'transactions', 'payrolls', 'shifts', 'absences', 'activity_log', 'clients', 'orders',
-  'vehicle_types', 'vehicle_models', 'fleet', 'reviews',
+  'vehicle_types', 'vehicle_models', 'fleet', 'reviews', 'game_online',
 ]
