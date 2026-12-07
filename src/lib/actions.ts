@@ -1,6 +1,6 @@
 // Business operations shared by the screens.
 import { db } from './store'
-import { localDay, periodOf, periodTitle, today, waybillBonus } from './calc'
+import { driversOf, localDay, periodOf, periodTitle, today, waybillBonus } from './calc'
 import type { BonusRule, Employee, OrderStatus, Payroll, Position, Waybill } from './types'
 
 export async function log(actor: Employee | null, action: string, details = '', employeeId?: string | null) {
@@ -11,7 +11,8 @@ export async function log(actor: Employee | null, action: string, details = '', 
 }
 
 export async function approveWaybill(w: Waybill, rules: BonusRule[], me: Employee) {
-  const bonus = waybillBonus(w, rules)
+  const drivers = driversOf(w)
+  const bonus = waybillBonus({ ...w, drivers: drivers.length }, rules)
   const now = new Date().toISOString()
   await db.update('waybills', w.id, {
     status: 'approved', bonus, approved_at: now, approved_by: me.id, finished_at: w.finished_at ?? now,
@@ -23,7 +24,7 @@ export async function approveWaybill(w: Waybill, rules: BonusRule[], me: Employe
       employee_id: w.driver_id, waybill_id: w.id, created_by: me.id,
     })
   }
-  await log(me, 'waybill_approved', `№${w.number}, премия ${bonus}`, w.driver_id)
+  await log(me, 'waybill_approved', `№${w.number}, премия ${bonus}${drivers.length > 1 ? ` каждому из ${drivers.length} водителей` : ''}`, w.driver_id)
   await syncOrder(w.id, 'done')
 }
 
@@ -39,9 +40,9 @@ export async function syncOrder(waybillId: string, status: OrderStatus) {
 export function bonusesFor(period: string, waybills: Waybill[]) {
   const m = new Map<string, number>()
   for (const w of waybills) {
-    if (w.status !== 'approved' || !w.driver_id || !w.approved_at) continue
+    if (w.status !== 'approved' || !w.approved_at) continue
     if (periodOf(localDay(w.approved_at)) !== period) continue
-    m.set(w.driver_id, (m.get(w.driver_id) ?? 0) + w.bonus)
+    for (const d of driversOf(w)) m.set(d, (m.get(d) ?? 0) + w.bonus)
   }
   return m
 }
@@ -107,6 +108,8 @@ export const actionTitle: Record<string, string> = {
   order_accepted: 'принял заказ клиента',
   order_rejected: 'отклонил заказ клиента',
   position_changed: 'изменил должность',
+  fleet_added: 'добавил машину в автопарк',
+  fleet_removed: 'убрал машину из автопарка',
   admin_granted: 'выдал права админа',
   admin_revoked: 'снял права админа',
 }

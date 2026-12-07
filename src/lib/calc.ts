@@ -1,4 +1,4 @@
-import type { BonusRule, Point, Service, Waybill } from './types'
+import type { BonusRule, CrewMember, FleetVehicle, Point, Service, VehicleModel, VehicleType, Waybill } from './types'
 
 export const money = (n: number) => `${Math.round(n).toLocaleString('ru-RU')} ₽`
 export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('ru-RU') : '—')
@@ -39,14 +39,38 @@ export function servicePrice(s: Service, km: number, tons: number, modifiers: st
   return Math.round(p / 100) * 100
 }
 
-/** Automatic bonus for an approved waybill */
-export function waybillBonus(w: Pick<Waybill, 'distance_km' | 'price'>, rules: BonusRule[]) {
+/** Crew of a waybill (older waybills only have driver_id) */
+export function crewOf(w: Pick<Waybill, 'crew' | 'driver_id'>): CrewMember[] {
+  if (w.crew?.length) return w.crew
+  return w.driver_id ? [{ driver_id: w.driver_id, vehicle_id: null, type_id: null }] : []
+}
+/** Distinct drivers of a waybill */
+export const driversOf = (w: Pick<Waybill, 'crew' | 'driver_id'>) =>
+  [...new Set(crewOf(w).map(c => c.driver_id).filter((x): x is string => !!x))]
+
+/** Vehicle type of a crew member: from the chosen company vehicle, else the chosen type */
+export function crewType(c: CrewMember, fleet: FleetVehicle[], models: VehicleModel[]) {
+  if (c.vehicle_id) {
+    const v = fleet.find(f => f.id === c.vehicle_id)
+    const m = models.find(x => x.id === v?.model_id)
+    if (m?.type_id) return m.type_id
+  }
+  return c.type_id
+}
+/** Sum of call-out prices for all vehicles of a crew */
+export function callTotal(crew: CrewMember[], types: VehicleType[], fleet: FleetVehicle[], models: VehicleModel[]) {
+  return crew.reduce((sum, c) => sum + (types.find(t => t.id === crewType(c, fleet, models))?.call_price ?? 0), 0)
+}
+
+/** Automatic bonus for each driver of an approved waybill (the price is shared between drivers) */
+export function waybillBonus(w: Pick<Waybill, 'distance_km' | 'price'> & { drivers?: number }, rules: BonusRule[]) {
+  const share = w.price / Math.max(1, w.drivers ?? 1)
   let b = 0
   for (const r of rules) {
     if (!r.active) continue
     if (r.kind === 'per_waybill') b += r.value
     if (r.kind === 'per_km') b += r.value * w.distance_km
-    if (r.kind === 'percent_of_price') b += (w.price * r.value) / 100
+    if (r.kind === 'percent_of_price') b += (share * r.value) / 100
   }
   return Math.round(b)
 }

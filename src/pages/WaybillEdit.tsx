@@ -3,16 +3,19 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { db, useTable } from '../lib/store'
 import { approveWaybill, log, syncOrder } from '../lib/actions'
-import { fmtDateTime, money, routeKm, servicePrice, statusTitle, waybillBonus } from '../lib/calc'
-import { loadPlaces, type Place } from '../lib/wikimap'
-import type { Point, Waybill } from '../lib/types'
+import { callTotal, crewOf, crewType, driversOf, fmtDateTime, money, routeKm, servicePrice, statusTitle, waybillBonus } from '../lib/calc'
+import { loadPlaces, placeName, type Place } from '../lib/wikimap'
+import { buildRoute } from '../lib/roads'
+import type { CrewMember, Point, Waybill } from '../lib/types'
 import MapView from '../components/MapView'
 import { EmployeeSelect, ErrorBox, Field, useAction, useEmployees } from '../components/ui'
+import { Photo, useVehicles } from '../components/vehicles'
 import { statusBadge } from './Waybills'
 
 const blank = (driverId: string | null): Partial<Waybill> => ({
-  cargo: '', client: '', service_id: null, from_label: '', to_label: '', route: [], distance_km: 0,
-  weight_t: 0, modifiers: [], price: 0, vehicle: '', driver_id: driverId, status: 'planned', bonus: 0, notes: '',
+  cargo: '', client: '', service_id: null, from_label: '', to_label: '', route: [], stops: [], distance_km: 0,
+  weight_t: 0, modifiers: [], price: 0, call_total: 0, vehicle: '', driver_id: driverId, status: 'planned', bonus: 0, notes: '',
+  crew: [{ driver_id: driverId, vehicle_id: null, type_id: null }],
 })
 
 export default function WaybillEdit() {
@@ -25,6 +28,8 @@ export default function WaybillEdit() {
   const { rows: rules } = useTable('bonus_rules')
   const { rows: orders } = useTable('orders')
   const { rows: clients } = useTable('clients')
+  const { rows: fleet } = useTable('fleet')
+  const { types, models, typeOf, modelOf } = useVehicles()
   const [params] = useSearchParams()
   const orderId = id === 'new' ? params.get('order') : null
   const order = orders.find(o => o.id === orderId)
@@ -40,51 +45,69 @@ export default function WaybillEdit() {
   const saved = waybills.find(x => x.id === id)
 
   useEffect(() => { loadPlaces().then(setPlaces) }, [])
-  useEffect(() => { if (!isNew && saved) setW(saved) }, [isNew, saved])
+  useEffect(() => { if (!isNew && saved) setW({ ...saved, crew: crewOf(saved) }) }, [isNew, saved])
   useEffect(() => {
     if (!order || prefilled) return
     const c = clients.find(x => x.id === order.client_id)
     setPrefilled(true)
+    const n = Math.max(1, order.vehicles ?? 1)
     setW(prev => ({
       ...prev!, cargo: order.cargo, service_id: order.service_id, from_label: order.from_label, to_label: order.to_label,
       weight_t: order.weight_t, modifiers: order.modifiers, distance_km: order.distance_km,
+      stops: order.stops ?? [], route: order.route ?? [],
+      crew: Array.from({ length: n }, (_, i) => ({ driver_id: i === 0 ? me?.id ?? null : null, vehicle_id: null, type_id: order.vehicle_type_id ?? null })),
       client: c ? `${c.nickname}${c.vk_url ? ' (' + c.vk_url + ')' : ''}` : '',
       notes: [order.desired_time && `Желаемое время: ${order.desired_time}`, order.comment].filter(Boolean).join('\n'),
     }))
-  }, [order, clients, prefilled])
+  }, [order, clients, prefilled, me])
 
   const service = services.find(s => s.id === w?.service_id)
-  const autoPrice = useMemo(() => service && w ? servicePrice(service, w.distance_km ?? 0, w.weight_t ?? 0, w.modifiers ?? []) : null,
-    [service, w])
+  const crew = w?.crew ?? []
+  const calls = callTotal(crew, types, fleet, models)
+  const autoPrice = useMemo(() => service && w ? servicePrice(service, w.distance_km ?? 0, w.weight_t ?? 0, w.modifiers ?? []) + calls : null,
+    [service, w, calls])
 
   if (!w) return <div className="empty">{loaded ? 'Путевой лист не найден' : 'Загрузка…'}</div>
 
-  const mineOrCreated = w.driver_id === me?.id || w.created_by === me?.id
-  const editable = isNew || ((manager || mineOrCreated) && (w.status === 'planned' || w.status === 'in_progress'))
-  const set = (patch: Partial<Waybill>) => setW(prev => {
-    const next = { ...prev!, ...patch }
-    if (patch.route) next.distance_km = routeKm(patch.route, kmPerPx)
-    return next
-  })
+  const drivers = driversOf({ crew, driver_id: w.driver_id ?? null })
+  const mineOrCreated = drivers.includes(me?.id ?? '') || w.created_by === me?.id
+  const open = w.status === 'planned' || w.status === 'in_progress'
+  const editable = isNew || ((manager || mineOrCreated) && open)
+  const crewEditable = isNew || ((manager || w.created_by === me?.id) && open)
+  const set = (patch: Partial<Waybill>) => setW(prev => ({ ...prev!, ...patch }))
   const price = autoPrice !== null && !manualPrice ? autoPrice : w.price ?? 0
 
-  const pickPlace = (which: 'from' | 'to', placeName: string) => {
-    const p = places.find(x => x.name === placeName)
-    const route = [...(w.route ?? [])]
-    if (p) {
-      if (which === 'from') { if (route.length) route[0] = p.point; else route.push(p.point) }
-      else { if (route.length >= 2) route[route.length - 1] = p.point; else route.push(p.point) }
+  const setStops = (stops: Point[]) => {
+    const route = buildRoute(stops)
+    set({
+      stops, route, distance_km: stops.length > 1 ? routeKm(route, kmPerPx) : 0,
+      from_label: stops[0] ? placeName(stops[0], places) : w.from_label,
+      to_label: stops.length > 1 ? placeName(stops[stops.length - 1], places) : w.to_label,
+    })
+  }
+  const setCrew = (next: CrewMember[]) => set({ crew: next })
+  const updMember = (i: number, patch: Partial<CrewMember>) => setCrew(crew.map((c, j) => (j === i ? { ...c, ...patch } : c)))
+
+  const vehicleTitle = (vid: string | null) => {
+    const v = fleet.find(f => f.id === vid)
+    if (!v) return ''
+    return `${modelOf(v.model_id)?.name ?? 'Машина'}${v.plate ? ` (${v.plate})` : ''}`
+  }
+  const crewSummary = (c: CrewMember[]) => c.map(m => vehicleTitle(m.vehicle_id) || typeOf(m.type_id)?.name || '').filter(Boolean).join(', ')
+
+  const payload = (): Partial<Waybill> => {
+    const clean = crew.filter(c => c.driver_id || c.vehicle_id || c.type_id)
+    return {
+      cargo: w.cargo, client: w.client, service_id: w.service_id, from_label: w.from_label, to_label: w.to_label,
+      route: w.route, stops: w.stops, distance_km: w.distance_km, weight_t: w.weight_t, modifiers: w.modifiers, price,
+      notes: w.notes,
+      ...(crewEditable ? { crew: clean, call_total: callTotal(clean, types, fleet, models), vehicle: crewSummary(clean) } : {}),
+      ...(manager || isNew ? { driver_id: clean.find(c => c.driver_id)?.driver_id ?? null } : {}),
     }
-    set({ [which === 'from' ? 'from_label' : 'to_label']: placeName, route })
   }
 
-  const payload = (): Partial<Waybill> => ({
-    cargo: w.cargo, client: w.client, service_id: w.service_id, from_label: w.from_label, to_label: w.to_label,
-    route: w.route, distance_km: w.distance_km, weight_t: w.weight_t, modifiers: w.modifiers, price,
-    vehicle: w.vehicle, notes: w.notes, ...(manager || isNew ? { driver_id: w.driver_id } : {}),
-  })
-
   const save = () => run(async () => {
+    if (!crew.some(c => c.driver_id)) throw new Error('Укажите хотя бы одного водителя')
     if (isNew) {
       const r = await db.insert('waybills', { ...payload(), status: 'planned', bonus: 0, created_by: me!.id })
       await log(me, 'waybill_created', `№${r.number}`, r.driver_id)
@@ -108,12 +131,16 @@ export default function WaybillEdit() {
     if (status === 'in_progress' || status === 'done') await syncOrder(w.id!, 'in_progress')
   })
   const approve = () => run(async () => {
-    await db.update('waybills', w.id!, payload())
-    await approveWaybill({ ...(w as Waybill), price }, rules, me!)
+    const p = payload()
+    await db.update('waybills', w.id!, p)
+    await approveWaybill({ ...(w as Waybill), ...p, price } as Waybill, rules, me!)
   })
   const remove = () => run(async () => { await db.remove('waybills', w.id!); nav('/waybills') })
 
-  const bonusPreview = waybillBonus({ distance_km: w.distance_km ?? 0, price }, rules)
+  const bonusPreview = waybillBonus({ distance_km: w.distance_km ?? 0, price, drivers: Math.max(1, drivers.length) }, rules)
+  // Legacy waybills have a hand-drawn route without stops
+  const stops = w.stops ?? []
+  const usedVehicles = new Set(crew.map(c => c.vehicle_id).filter(Boolean))
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -137,68 +164,110 @@ export default function WaybillEdit() {
       <ErrorBox error={error} />
 
       <div className="grid wb-grid">
-        <div className="card stack">
-          <div className="form" style={{ gridTemplateColumns: '1fr 1fr' }}>
-            <Field label="Откуда" wide><PlaceInput value={w.from_label ?? ''} places={places} disabled={!editable} onChange={v => pickPlace('from', v)} /></Field>
-            <Field label="Куда" wide><PlaceInput value={w.to_label ?? ''} places={places} disabled={!editable} onChange={v => pickPlace('to', v)} /></Field>
-            <Field label="Груз" wide><input disabled={!editable} value={w.cargo ?? ''} onChange={e => set({ cargo: e.target.value })} placeholder="Мебель, стройматериалы…" /></Field>
-            <Field label="Клиент"><input disabled={!editable} value={w.client ?? ''} onChange={e => set({ client: e.target.value })} placeholder="Ник или организация" /></Field>
-            <Field label="Вес, т"><input disabled={!editable} type="number" min={0} step={0.1} value={w.weight_t ?? 0} onChange={e => set({ weight_t: Number(e.target.value) })} /></Field>
-            <Field label="Водитель">
-              {editable && (manager || isNew) ? <EmployeeSelect value={w.driver_id ?? null} onChange={v => set({ driver_id: v })} /> : <input disabled value={name(w.driver_id)} />}
-            </Field>
-            <Field label="Транспорт"><input disabled={!editable} value={w.vehicle ?? ''} onChange={e => set({ vehicle: e.target.value })} placeholder="ГАЗель, КамАЗ…" /></Field>
-            <Field label="Услуга" wide>
-              <select disabled={!editable} value={w.service_id ?? ''} onChange={e => set({ service_id: e.target.value || null, modifiers: [] })}>
-                <option value="">— без услуги —</option>
-                {services.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-            </Field>
-            {service && service.modifiers.length > 0 && (
-              <div className="wide row">
-                {service.modifiers.map(m => (
-                  <label key={m.key} className="check">
-                    <input type="checkbox" disabled={!editable} checked={w.modifiers?.includes(m.key) ?? false}
-                      onChange={e => set({ modifiers: e.target.checked ? [...(w.modifiers ?? []), m.key] : (w.modifiers ?? []).filter(k => k !== m.key) })} />
-                    {m.title} ×{m.factor}
-                  </label>
-                ))}
+        <div className="stack">
+          <div className="card stack">
+            <div className="form" style={{ gridTemplateColumns: '1fr 1fr' }}>
+              <Field label="🟢 Откуда" wide><PlaceInput value={w.from_label ?? ''} places={places} disabled={!editable} onChange={v => set({ from_label: v })} /></Field>
+              <Field label="🔴 Куда" wide><PlaceInput value={w.to_label ?? ''} places={places} disabled={!editable} onChange={v => set({ to_label: v })} /></Field>
+              <Field label="Груз" wide><input disabled={!editable} value={w.cargo ?? ''} onChange={e => set({ cargo: e.target.value })} placeholder="Мебель, стройматериалы…" /></Field>
+              <Field label="Клиент"><input disabled={!editable} value={w.client ?? ''} onChange={e => set({ client: e.target.value })} placeholder="Ник или организация" /></Field>
+              <Field label="Вес, т"><input disabled={!editable} type="number" min={0} step={0.1} value={w.weight_t ?? 0} onChange={e => set({ weight_t: Number(e.target.value) })} /></Field>
+              <Field label="Услуга" wide>
+                <select disabled={!editable} value={w.service_id ?? ''} onChange={e => set({ service_id: e.target.value || null, modifiers: [] })}>
+                  <option value="">— без услуги —</option>
+                  {services.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </Field>
+              {service && service.modifiers.length > 0 && (
+                <div className="wide row">
+                  {service.modifiers.map(m => (
+                    <label key={m.key} className="check">
+                      <input type="checkbox" disabled={!editable} checked={w.modifiers?.includes(m.key) ?? false}
+                        onChange={e => set({ modifiers: e.target.checked ? [...(w.modifiers ?? []), m.key] : (w.modifiers ?? []).filter(k => k !== m.key) })} />
+                      {m.title} ×{m.factor}
+                    </label>
+                  ))}
+                </div>
+              )}
+              <Field label="Расстояние, км"><input type="number" min={0} disabled={!editable} value={w.distance_km ?? 0} onChange={e => set({ distance_km: Number(e.target.value) })} title="Считается по маршруту, можно поправить" /></Field>
+              <Field label="Стоимость, ₽">
+                <input type="number" disabled={!editable || (autoPrice !== null && !manualPrice)} value={price}
+                  onChange={e => set({ price: Number(e.target.value) })} />
+              </Field>
+              {autoPrice !== null && editable && manager && (
+                <label className="check wide small"><input type="checkbox" checked={manualPrice} onChange={e => { setManualPrice(e.target.checked); set({ price: autoPrice }) }} /> Указать цену вручную</label>
+              )}
+              <Field label="Примечание" wide><textarea disabled={!editable} rows={2} value={w.notes ?? ''} onChange={e => set({ notes: e.target.value })} /></Field>
+            </div>
+            {service && (
+              <div className="price-lines small">
+                <div><span>Услуга: {service.name}</span><b>{money(servicePrice(service, w.distance_km ?? 0, w.weight_t ?? 0, w.modifiers ?? []))}</b></div>
+                <div><span>Подача транспорта ({crew.length} шт.)</span><b>{money(calls)}</b></div>
               </div>
             )}
-            <Field label="Расстояние, км"><input disabled value={w.distance_km ?? 0} /></Field>
-            <Field label="Стоимость, ₽">
-              <input type="number" disabled={!editable || (autoPrice !== null && !manualPrice)} value={price}
-                onChange={e => set({ price: Number(e.target.value) })} />
-            </Field>
-            {autoPrice !== null && editable && manager && (
-              <label className="check wide small"><input type="checkbox" checked={manualPrice} onChange={e => { setManualPrice(e.target.checked); set({ price: autoPrice }) }} /> Указать цену вручную</label>
-            )}
-            <Field label="Примечание" wide><textarea disabled={!editable} rows={2} value={w.notes ?? ''} onChange={e => set({ notes: e.target.value })} /></Field>
+            <div className="small muted stack" style={{ gap: 4 }}>
+              {w.status === 'approved'
+                ? <div>Премия {drivers.length > 1 ? 'каждому водителю' : 'водителю'}: <b className="pos">{money(w.bonus ?? 0)}</b></div>
+                : <div>Премия после подтверждения{drivers.length > 1 ? ' (каждому водителю)' : ''}: <b>{money(bonusPreview)}</b></div>}
+              {!isNew && <>
+                <div>Создан: {fmtDateTime(w.created_at)} ({name(w.created_by)})</div>
+                {w.started_at && <div>Выезд: {fmtDateTime(w.started_at)}</div>}
+                {w.finished_at && <div>Завершён: {fmtDateTime(w.finished_at)}</div>}
+                {w.approved_at && <div>Подтвердил: {name(w.approved_by)}, {fmtDateTime(w.approved_at)}</div>}
+              </>}
+            </div>
           </div>
-          <div className="small muted stack" style={{ gap: 4 }}>
-            {w.status === 'approved'
-              ? <div>Премия водителю: <b className="pos">{money(w.bonus ?? 0)}</b></div>
-              : <div>Премия после подтверждения: <b>{money(bonusPreview)}</b></div>}
-            {!isNew && <>
-              <div>Создан: {fmtDateTime(w.created_at)} ({name(w.created_by)})</div>
-              {w.started_at && <div>Выезд: {fmtDateTime(w.started_at)}</div>}
-              {w.finished_at && <div>Завершён: {fmtDateTime(w.finished_at)}</div>}
-              {w.approved_at && <div>Подтвердил: {name(w.approved_by)}, {fmtDateTime(w.approved_at)}</div>}
-            </>}
+
+          <div className="card stack">
+            <div className="row between">
+              <h2>👷 Экипаж и транспорт</h2>
+              {crewEditable && <button className="ghost" onClick={() => setCrew([...crew, { driver_id: null, vehicle_id: null, type_id: crew[crew.length - 1]?.type_id ?? null }])}>+ Водитель</button>}
+            </div>
+            {crew.length === 0 && <div className="empty">Никого не назначено</div>}
+            {crew.map((c, i) => {
+              const v = fleet.find(f => f.id === c.vehicle_id)
+              const m = modelOf(v?.model_id)
+              const t = typeOf(crewType(c, fleet, models))
+              return (
+                <div key={i} className="crew-row">
+                  <Photo small src={m?.photo_url ?? models.find(x => x.type_id === t?.id)?.photo_url} alt={m?.name ?? t?.name ?? ''} />
+                  <div className="stack" style={{ gap: 6, flex: 1, minWidth: 0 }}>
+                    {crewEditable ? <>
+                      <EmployeeSelect value={c.driver_id} onChange={d => updMember(i, { driver_id: d })} />
+                      <select value={c.vehicle_id ?? ''} onChange={e => {
+                        const vid = e.target.value || null
+                        const vm = modelOf(fleet.find(f => f.id === vid)?.model_id)
+                        updMember(i, { vehicle_id: vid, type_id: vm?.type_id ?? c.type_id })
+                      }}>
+                        <option value="">— машина компании не выбрана —</option>
+                        {fleet.filter(f => f.status === 'active' && (!usedVehicles.has(f.id) || f.id === c.vehicle_id)).map(f => (
+                          <option key={f.id} value={f.id}>{vehicleTitle(f.id)}</option>
+                        ))}
+                      </select>
+                      {!c.vehicle_id && (
+                        <select value={c.type_id ?? ''} onChange={e => updMember(i, { type_id: e.target.value || null })}>
+                          <option value="">— тип транспорта —</option>
+                          {types.map(tt => <option key={tt.id} value={tt.id}>{tt.icon} {tt.name} · подача {money(tt.call_price)}</option>)}
+                        </select>
+                      )}
+                    </> : <>
+                      <b>{c.driver_id ? name(c.driver_id) : 'Водитель не назначен'}</b>
+                      <span className="muted small">{vehicleTitle(c.vehicle_id) || (t ? `${t.icon} ${t.name}` : 'Транспорт не указан')}</span>
+                    </>}
+                  </div>
+                  <div className="stack" style={{ gap: 6, alignItems: 'flex-end' }}>
+                    {t && <span className="small muted nowrap">подача {money(t.call_price)}</span>}
+                    {crewEditable && crew.length > 1 && <button className="ghost small" title="Убрать" onClick={() => setCrew(crew.filter((_, j) => j !== i))}>✕</button>}
+                  </div>
+                </div>
+              )
+            })}
+            {fleet.length === 0 && crewEditable && <div className="muted small">В автопарке пока нет машин: можно выбрать только тип транспорта. <Link to="/fleet">Автопарк</Link></div>}
           </div>
         </div>
 
         <div className="stack">
-          <MapView route={w.route ?? []} places={places} editable={editable} onChange={route => set({ route })} />
-          {editable && (
-            <div className="row between small muted">
-              <span>Клик по карте добавляет точку маршрута, правый клик по точке удаляет её. Синие точки — места из вики.</span>
-              <span className="row">
-                <button className="ghost" disabled={!w.route?.length} onClick={() => set({ route: (w.route ?? []).slice(0, -1) })}>↶ Убрать последнюю</button>
-                <button className="ghost" disabled={!w.route?.length} onClick={() => set({ route: [] as Point[] })}>Очистить</button>
-              </span>
-            </div>
-          )}
+          <MapView stops={stops} route={w.route ?? []} places={places} editable={editable} onStopsChange={setStops} />
           {places.length === 0 && <div className="muted small">Названия мест с вики не загрузились, карта работает без них.</div>}
         </div>
       </div>
@@ -209,7 +278,7 @@ export default function WaybillEdit() {
 function PlaceInput({ value, places, onChange, disabled }: { value: string; places: Place[]; onChange: (v: string) => void; disabled?: boolean }) {
   return (
     <>
-      <input list="gd-places" disabled={disabled} value={value} onChange={e => onChange(e.target.value)} placeholder="Город или место с карты" />
+      <input list="gd-places" disabled={disabled} value={value} onChange={e => onChange(e.target.value)} placeholder="Точка на карте или название" />
       <datalist id="gd-places">
         {places.map(p => <option key={p.kind + p.name} value={p.name}>{p.kind}{p.address ? ' · ' + p.address : ''}</option>)}
       </datalist>

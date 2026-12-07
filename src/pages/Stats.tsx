@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { db, useTable } from '../lib/store'
 import { actionTitle, log } from '../lib/actions'
-import { currentPeriod, fmtDate, fmtDateTime, localDay, money, periodOf, shiftHours, today } from '../lib/calc'
+import { driversOf, currentPeriod, fmtDate, fmtDateTime, localDay, money, periodOf, shiftHours, today } from '../lib/calc'
 import type { Absence } from '../lib/types'
 import { EmployeeSelect, ErrorBox, Field, Modal, PeriodPicker, lastPeriods, useAction, useEmployees } from '../components/ui'
 
@@ -40,7 +40,7 @@ function People({ period }: { period: string }) {
   const inP = (s: string | null) => !!s && periodOf(localDay(s)) === period
   const rows = employees.filter(e => e.status === 'active').map(e => {
     const sh = shifts.filter(s => s.employee_id === e.id && inP(s.started_at))
-    const wb = waybills.filter(w => w.driver_id === e.id && w.status === 'approved' && inP(w.approved_at))
+    const wb = waybills.filter(w => driversOf(w).includes(e.id) && w.status === 'approved' && inP(w.approved_at))
     const ab = absences.filter(a => a.employee_id === e.id && periodOf(a.date) === period)
     const days = new Set(sh.map(s => localDay(s.started_at))).size
     return {

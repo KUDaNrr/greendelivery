@@ -2,13 +2,17 @@ import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { db, useTable } from '../lib/store'
 import { money, servicePrice } from '../lib/calc'
-import type { Modifier, Service } from '../lib/types'
+import type { Modifier, Service, VehicleType } from '../lib/types'
+import { TypeCard, useVehicles } from '../components/vehicles'
+import { TypeModal } from './Fleet'
 import { ErrorBox, Field, Modal, useAction } from '../components/ui'
 
 export default function Prices() {
   const { can } = useAuth()
   const { rows: services } = useTable('services')
   const [edit, setEdit] = useState<Partial<Service> | null>(null)
+  const [editType, setEditType] = useState<Partial<VehicleType> | null>(null)
+  const { types, modelsOf, typePhoto } = useVehicles()
   const manager = can('prices')
   const list = [...services].filter(s => s.active || manager).sort((a, b) => a.sort - b.sort)
 
@@ -22,7 +26,16 @@ export default function Prices() {
         {list.map(s => <ServiceCard key={s.id} s={s} onEdit={manager ? () => setEdit(s) : undefined} />)}
       </div>
       {list.length === 0 && <div className="empty">Услуги ещё не добавлены</div>}
+      <div className="page-head mt">
+        <div><h2 style={{ margin: 0 }}>🚛 Подача транспорта</h2><div className="sub">Цена подачи прибавляется к стоимости за каждую машину в заказе</div></div>
+        {manager && <button onClick={() => setEditType({ icon: '🚚', call_price: 5000, sort: 100 })}>+ Тип транспорта</button>}
+      </div>
+      <div className="vh-types">
+        {types.map(t => <TypeCard key={t.id} t={t} photo={typePhoto(t.id)} models={modelsOf(t.id)} onClick={manager ? () => setEditType(t) : undefined} />)}
+      </div>
+      {manager && <div className="muted small">Нажмите на карточку, чтобы изменить цену подачи.</div>}
       {edit && <ServiceModal value={edit} onClose={() => setEdit(null)} />}
+      {editType && <TypeModal value={editType} canDelete onClose={() => setEditType(null)} />}
     </div>
   )
 }

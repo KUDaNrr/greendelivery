@@ -3,10 +3,13 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { db, useTable } from '../lib/store'
-import { fmtDateTime, money, servicePrice } from '../lib/calc'
-import { loadPlaces, type Place } from '../lib/wikimap'
-import type { Order, OrderStatus } from '../lib/types'
+import { fmtDateTime, money, routeKm, servicePrice } from '../lib/calc'
+import { loadPlaces, placeName, type Place } from '../lib/wikimap'
+import { buildRoute } from '../lib/roads'
+import type { Order, OrderStatus, Point } from '../lib/types'
 import { ErrorBox, Field, Modal, PageHead, useAction } from '../components/ui'
+import MapView from '../components/MapView'
+import { TypeCard, useVehicles } from '../components/vehicles'
 
 export const orderStatus: Record<OrderStatus, { title: string; badge: string }> = {
   new: { title: 'Новый', badge: 'badge yellow' },
@@ -21,22 +24,40 @@ const STEPS: OrderStatus[] = ['new', 'accepted', 'in_progress', 'done']
 export function ClientOrder() {
   const { client } = useAuth()
   const { rows: services } = useTable('services')
+  const { rows: company } = useTable('company_info')
+  const { types, modelsOf, typePhoto } = useVehicles()
   const nav = useNavigate()
   const [places, setPlaces] = useState<Place[]>([])
-  const [o, setO] = useState<Partial<Order>>({ cargo: '', from_label: '', to_label: '', weight_t: 0, distance_km: 0, modifiers: [], desired_time: '', comment: '' })
+  const [o, setO] = useState<Partial<Order>>({
+    cargo: '', from_label: '', to_label: '', weight_t: 0, distance_km: 0, modifiers: [], desired_time: '', comment: '',
+    stops: [], route: [], vehicle_type_id: null, vehicles: 1,
+  })
   const [editMe, setEditMe] = useState(false)
   const { busy, error, run } = useAction()
   useEffect(() => { loadPlaces().then(p => setPlaces(p.filter(x => x.polygon || x.kind !== 'Рыбалка'))) }, [])
   if (!client) return null
 
+  const kmPerPx = company[0]?.settings?.km_per_px ?? 0.01
   const active = services.filter(s => s.active).sort((a, b) => a.sort - b.sort)
   const service = active.find(s => s.id === o.service_id)
-  const estimate = service ? servicePrice(service, o.distance_km ?? 0, o.weight_t ?? 0, o.modifiers ?? []) : 0
-  const set = (p: Partial<Order>) => setO({ ...o, ...p })
+  const vtype = types.find(t => t.id === o.vehicle_type_id)
+  const servicePart = service ? servicePrice(service, o.distance_km ?? 0, o.weight_t ?? 0, o.modifiers ?? []) : 0
+  const callPart = (vtype?.call_price ?? 0) * (o.vehicles ?? 1)
+  const estimate = servicePart + callPart
+  const set = (p: Partial<Order>) => setO(prev => ({ ...prev, ...p }))
+
+  const setStops = (stops: Point[]) => {
+    const route = buildRoute(stops)
+    set({
+      stops, route, distance_km: stops.length > 1 ? routeKm(route, kmPerPx) : 0,
+      from_label: stops[0] ? placeName(stops[0], places) : '',
+      to_label: stops.length > 1 ? placeName(stops[stops.length - 1], places) : '',
+    })
+  }
 
   const submit = () => run(async () => {
     if (!o.service_id) throw new Error('Выберите услугу')
-    if (!o.from_label?.trim() || !o.to_label?.trim()) throw new Error('Укажите, откуда и куда везти')
+    if ((o.stops?.length ?? 0) < 2 && (!o.from_label?.trim() || !o.to_label?.trim())) throw new Error('Отметьте на карте, откуда и куда везти')
     await db.insert('orders', { ...o, client_id: client.id, estimate, status: 'new' })
     nav('/my-orders')
   })
@@ -46,20 +67,42 @@ export function ClientOrder() {
       <div className="hero">
         <div className="truck">📦</div>
         <h1>Оформить заказ</h1>
-        <div className="sub">Опишите, что и куда нужно доставить. Мы свяжемся с вами в ВК и подтвердим заказ.</div>
+        <div className="sub">Отметьте на карте, откуда и куда везти, выберите транспорт. Мы свяжемся с вами в ВК и подтвердим заказ.</div>
+      </div>
+
+      <div className="card stack">
+        <div className="row between">
+          <h2>🗺️ 1. Маршрут</h2>
+          {(o.stops?.length ?? 0) > 1 && <span className="badge green">≈ {o.distance_km} км по дорогам</span>}
+        </div>
+        <MapView stops={o.stops ?? []} route={o.route ?? []} places={places} editable onStopsChange={setStops} height={460} />
+        <div className="form" style={{ gridTemplateColumns: '1fr 1fr' }}>
+          <Field label="🟢 Откуда"><input list="gd-client-places" value={o.from_label} onChange={e => set({ from_label: e.target.value })} placeholder="Точка А на карте или адрес" /></Field>
+          <Field label="🔴 Куда"><input list="gd-client-places" value={o.to_label} onChange={e => set({ to_label: e.target.value })} placeholder="Точка Б на карте или адрес" /></Field>
+          <datalist id="gd-client-places">{places.map(p => <option key={p.kind + p.name} value={p.name}>{p.kind}</option>)}</datalist>
+        </div>
+      </div>
+
+      <div className="card stack">
+        <div className="row between">
+          <h2>🚛 2. Транспорт</h2>
+          <label className="row nowrap small">Машин:
+            <input type="number" min={1} max={10} value={o.vehicles ?? 1} style={{ width: 70 }}
+              onChange={e => set({ vehicles: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })} />
+          </label>
+        </div>
+        <div className="vh-types">
+          {types.map(t => (
+            <TypeCard key={t.id} t={t} photo={typePhoto(t.id)} models={modelsOf(t.id)} selected={o.vehicle_type_id === t.id}
+              onClick={() => set({ vehicle_type_id: o.vehicle_type_id === t.id ? null : t.id })} />
+          ))}
+        </div>
+        <div className="muted small">Не знаете, что выбрать? Оставьте пустым, менеджер подберёт транспорт сам.</div>
       </div>
 
       <div className="grid wb-grid">
         <div className="card stack">
-          <h2>📇 Ваши данные</h2>
-          <div><b>{client.nickname}</b>{client.full_name && <div className="muted">{client.full_name}</div>}</div>
-          {client.vk_url && <a href={client.vk_url} target="_blank" rel="noreferrer">{client.vk_url}</a>}
-          <div><button className="ghost" onClick={() => setEditMe(true)}>Изменить данные</button></div>
-          <div className="muted small">По этим данным с вами свяжется менеджер.</div>
-        </div>
-
-        <div className="card stack">
-          <h2>🚚 Заказ</h2>
+          <h2>📦 3. Заказ</h2>
           <div className="form" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <Field label="Услуга" wide>
               <select value={o.service_id ?? ''} onChange={e => set({ service_id: e.target.value || null, modifiers: [] })}>
@@ -68,14 +111,9 @@ export function ClientOrder() {
               </select>
             </Field>
             {service?.description && <div className="wide muted small">{service.description}</div>}
-            <Field label="Откуда"><input list="gd-client-places" value={o.from_label} onChange={e => set({ from_label: e.target.value })} placeholder="Город, адрес" /></Field>
-            <Field label="Куда"><input list="gd-client-places" value={o.to_label} onChange={e => set({ to_label: e.target.value })} placeholder="Город, адрес" /></Field>
-            <datalist id="gd-client-places">{places.map(p => <option key={p.kind + p.name} value={p.name}>{p.kind}</option>)}</datalist>
             <Field label="Что везём" wide><input value={o.cargo} onChange={e => set({ cargo: e.target.value })} placeholder="Мебель, стройматериалы, посылка…" /></Field>
-            {service?.pricing === 'dynamic' && <>
-              <Field label="Примерное расстояние, км"><input type="number" min={0} value={o.distance_km} onChange={e => set({ distance_km: Number(e.target.value) })} /></Field>
-              <Field label="Вес, т"><input type="number" min={0} step={0.1} value={o.weight_t} onChange={e => set({ weight_t: Number(e.target.value) })} /></Field>
-            </>}
+            <Field label="Вес, т"><input type="number" min={0} step={0.1} value={o.weight_t} onChange={e => set({ weight_t: Number(e.target.value) })} /></Field>
+            <Field label="Расстояние, км"><input type="number" min={0} value={o.distance_km} onChange={e => set({ distance_km: Number(e.target.value) })} title="Считается по маршруту на карте" /></Field>
             {service && service.modifiers.length > 0 && (
               <div className="wide row">
                 {service.modifiers.map(m => (
@@ -90,15 +128,31 @@ export function ClientOrder() {
             <Field label="Когда удобно"><input value={o.desired_time} onChange={e => set({ desired_time: e.target.value })} placeholder="Сегодня вечером, завтра в 18:00…" /></Field>
             <Field label="Комментарий"><input value={o.comment} onChange={e => set({ comment: e.target.value })} /></Field>
           </div>
-          <div className="row between" style={{ marginTop: 6 }}>
-            <div>
-              <div className="muted small">Предварительная стоимость</div>
-              <div className="price-big">{service ? money(estimate) : '—'}</div>
+        </div>
+
+        <div className="stack">
+          <div className="card stack">
+            <h2>💳 Стоимость</h2>
+            <div className="price-lines">
+              <div><span>Услуга{service ? `: ${service.name}` : ''}</span><b>{service ? money(servicePart) : '—'}</b></div>
+              <div><span>Подача{vtype ? `: ${vtype.name} × ${o.vehicles}` : ''}</span><b>{vtype ? money(callPart) : '—'}</b></div>
             </div>
-            <button className="primary big" disabled={busy} onClick={submit}>Отправить заказ</button>
+            <div className="row between">
+              <div>
+                <div className="muted small">Предварительно</div>
+                <div className="price-big">{service ? money(estimate) : '—'}</div>
+              </div>
+              <button className="primary big" disabled={busy} onClick={submit}>Отправить заказ</button>
+            </div>
+            <ErrorBox error={error} />
+            <div className="muted small">Итоговую цену подтвердит менеджер. <Link to="/prices">Все цены</Link></div>
           </div>
-          <ErrorBox error={error} />
-          <div className="muted small">Итоговую цену подтвердит менеджер. <Link to="/prices">Все цены</Link></div>
+          <div className="card stack">
+            <h2>📇 Ваши данные</h2>
+            <div><b>{client.nickname}</b>{client.full_name && <div className="muted">{client.full_name}</div>}</div>
+            {client.vk_url && <a href={client.vk_url} target="_blank" rel="noreferrer">{client.vk_url}</a>}
+            <div><button className="ghost" onClick={() => setEditMe(true)}>Изменить данные</button></div>
+          </div>
         </div>
       </div>
       {editMe && <ClientDataModal onClose={() => setEditMe(false)} />}
@@ -130,6 +184,7 @@ export function MyOrders() {
   const { client } = useAuth()
   const { rows: orders } = useTable('orders')
   const { rows: services } = useTable('services')
+  const { typeOf } = useVehicles()
   const { busy, error, run } = useAction()
   if (!client) return null
   const mine = orders.filter(o => o.client_id === client.id).sort((a, b) => b.number - a.number)
@@ -153,7 +208,11 @@ export function MyOrders() {
               </div>
               {stepIdx >= 0 && <div className="status-steps">{STEPS.map((s, i) => <span key={s} className={i <= stepIdx ? 'done' : ''}>{orderStatus[s].title}</span>)}</div>}
               <div><b>{o.from_label} → {o.to_label}</b></div>
-              <div className="muted">{services.find(s => s.id === o.service_id)?.name ?? '—'}{o.cargo ? ` · ${o.cargo}` : ''}</div>
+              <div className="muted">
+                {services.find(s => s.id === o.service_id)?.name ?? '—'}{o.cargo ? ` · ${o.cargo}` : ''}
+                {typeOf(o.vehicle_type_id) && ` · ${typeOf(o.vehicle_type_id)!.icon} ${typeOf(o.vehicle_type_id)!.name}${o.vehicles > 1 ? ` × ${o.vehicles}` : ''}`}
+                {o.distance_km > 0 && ` · ≈ ${o.distance_km} км`}
+              </div>
               <div className="row between">
                 <span className="muted small">{fmtDateTime(o.created_at)}{o.desired_time ? ` · ${o.desired_time}` : ''}</span>
                 <b className="pos">{money(o.estimate)}</b>

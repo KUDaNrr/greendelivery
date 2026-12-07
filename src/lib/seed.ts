@@ -1,24 +1,24 @@
 // Initial data, imported from the company's Google Sheet (tab "Штат").
 // Used for the SQL seed (scripts/gen-seed.mjs) and for demo mode.
-import type { BonusRule, CompanyInfo, Employee, Perm, Position, Service, Transaction } from './types'
+import type { BonusRule, CompanyInfo, Employee, Perm, Position, Service, Transaction, VehicleModel, VehicleType } from './types'
 
 const P = (id: number) => `00000000-0000-4000-8000-${String(id).padStart(12, '0')}`
 const E = (id: number) => `00000000-0000-4000-9000-${String(id).padStart(12, '0')}`
 const S = (id: number) => `00000000-0000-4000-a000-${String(id).padStart(12, '0')}`
 const B = (id: number) => `00000000-0000-4000-b000-${String(id).padStart(12, '0')}`
 
-const ALL: Perm[] = ['staff', 'roles', 'prices', 'orders', 'waybills', 'finance', 'payroll', 'attendance', 'company', 'settings']
+const ALL: Perm[] = ['staff', 'roles', 'prices', 'orders', 'waybills', 'fleet', 'finance', 'payroll', 'attendance', 'company', 'settings']
 type PosRow = [name: string, salary: number, access: Position['access'], perms: Perm[]]
 const posRows: PosRow[] = [
   ['Владелец', 200000, 'leader', ALL],
   ['Директор', 200000, 'leader', ALL],
-  ['Заместитель директора', 200000, 'manager', ['staff', 'prices', 'orders', 'waybills', 'finance', 'payroll', 'attendance', 'company']],
+  ['Заместитель директора', 200000, 'manager', ['staff', 'prices', 'orders', 'waybills', 'fleet', 'finance', 'payroll', 'attendance', 'company']],
   ['Главный менеджер', 200000, 'manager', ['prices', 'orders', 'waybills']],
   ['Начальник отдела кадров', 250000, 'manager', ['staff', 'attendance']],
   ['Сотрудник отдела кадров', 200000, 'employee', ['staff']],
   ['Главный бухгалтер', 250000, 'manager', ['finance', 'payroll']],
   ['Бухгалтер', 175000, 'employee', ['finance']],
-  ['Начальник автоколонны', 250000, 'manager', ['staff', 'prices', 'orders', 'waybills', 'attendance']],
+  ['Начальник автоколонны', 250000, 'manager', ['staff', 'prices', 'orders', 'waybills', 'fleet', 'attendance']],
   ['Старший водитель', 200000, 'employee', ['orders']],
   ['Старший механик', 200000, 'employee', []],
   ['Водитель', 175000, 'employee', []],
@@ -135,3 +135,31 @@ export const seedTransactions: Transaction[] = [
   tx(5, '2026-10-19', 'expense', 4715000, 'Зарплата'),
   tx(6, '2026-10-25', 'expense', 4750000, 'Зарплата'),
 ]
+
+// Vehicle types and the models picked from the wiki catalogue (same as migration 0005)
+const VT = (id: number) => `11111111-0000-4000-8000-${String(id).padStart(12, '0')}`
+export const seedVehicleTypes: VehicleType[] = [
+  { id: VT(1), name: 'Фура', icon: '🚛', call_price: 25000, description: 'Седельный тягач с полуприцепом: крупные и тяжёлые грузы, межгород', sort: 1 },
+  { id: VT(2), name: 'Грузовик', icon: '🚚', call_price: 15000, description: 'Бортовой или тентованный грузовик средней грузоподъёмности', sort: 2 },
+  { id: VT(3), name: 'Газель', icon: '🛻', call_price: 7000, description: 'Малотоннажный грузовик для города', sort: 3 },
+  { id: VT(4), name: 'Грузовой фургон', icon: '🚐', call_price: 8000, description: 'Закрытый фургон: посылки, мебель, переезды', sort: 4 },
+  { id: VT(5), name: 'Прочее', icon: '🚗', call_price: 5000, description: 'Другой транспорт', sort: 5 },
+]
+type ModelRow = [wiki: number, name: string, type: number, year: number, speed: number, power: string, fuel: string, seats: number | null, price: number]
+const modelRows: ModelRow[] = [
+  [514, 'Volvo FH 750', 1, 2018, 110, '345/469', 'ДТ', 2, 8500000],
+  [403, 'Kamaz', 1, 2021, 101, '295/455', 'ДТ', 2, 7500000],
+  [515, 'Renault Premium', 1, 2008, 101, '331/450', 'ДТ', 2, 6500000],
+  [3819, 'Scania R620', 2, 2012, 141, '206/280', 'ДТ', 2, 8500000],
+  [3817, 'Gazon Next', 2, 2022, 129, '112/152', 'ДТ', 2, 3500000],
+  [3818, 'MAN TGL', 4, 2022, 138, '149/190', 'ДТ', 2, 7000000],
+  [440, 'FIAT Ducato', 4, 2012, 136, '88/120', 'ДТ', null, 1100000],
+  [482, 'Volkswagen T5', 4, 2014, 137, '103/140', 'ДТ', null, 1500000],
+  [3821, 'Gazel Next', 3, 2018, 119, '79/107', 'АИ-95', 2, 1800000],
+  [3820, 'Газель Бизнес', 3, 2015, 119, '88/120', 'ДТ', 2, 1500000],
+  [609, 'ГАЗель', 3, 2010, 102, '88/120', 'ДТ', 2, 1100000],
+]
+export const seedVehicleModels: VehicleModel[] = modelRows.map(([wiki, name, type, year, speed, power, fuel, seats, price], i) => ({
+  id: `11111111-0000-4000-9000-${String(i + 1).padStart(12, '0')}`, wiki_id: wiki, name, type_id: VT(type), year,
+  photo_url: `https://wiki.greentech-rp.com/images/vehicles/${wiki}.png`, max_speed: speed, power, fuel, seats, price, sort: i + 1,
+}))
