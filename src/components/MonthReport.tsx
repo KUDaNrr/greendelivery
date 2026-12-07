@@ -21,7 +21,6 @@ export function buildMonthReport(period: string, d: {
   const expense = tx.filter(t => t.kind === 'expense').reduce((a, t) => a + Number(t.amount), 0)
   const salary = tx.filter(t => t.kind === 'expense' && /зарплат|преми/i.test(t.category)).reduce((a, t) => a + Number(t.amount), 0)
   const trips = d.waybills.filter(w => w.status === 'approved' && inP(w.approved_at))
-  const km = trips.reduce((a, w) => a + (Number(w.distance_km) || 0), 0)
   const revs = d.reviews.filter(r => inP(r.created_at))
   const avg = revs.length ? revs.reduce((a, r) => a + r.rating, 0) / revs.length : 0
   const ordersDone = d.orders.filter(o => o.status === 'done' && inP(o.updated_at)).length
@@ -37,14 +36,14 @@ export function buildMonthReport(period: string, d: {
     `💸 Расходы: ${money(expense)}${salary ? ` (из них зарплаты и премии ${money(salary)})` : ''}`,
     `${income - expense >= 0 ? '📈' : '📉'} Прибыль: ${money(income - expense)}`,
     '',
-    `🚚 Рейсов выполнено: ${trips.length}, проехали ≈ ${Math.round(km)} км`,
+    `🚚 Рейсов выполнено: ${trips.length}`,
     `📦 Заказов клиентов выполнено: ${ordersDone}`,
     revs.length ? `⭐ Отзывов: ${revs.length}, средняя оценка ${avg.toFixed(1)} из 5` : '⭐ Отзывов за месяц не было',
     `👥 Сотрудников в штате: ${d.activeStaff}${count('employee_approved') + count('employee_added') ? `, новых: ${count('employee_approved') + count('employee_added')}` : ''}${count('employee_fired') ? `, ушли: ${count('employee_fired')}` : ''}`,
   ]
   if (top.length) {
     lines.push('', '🏆 Лучшие водители месяца:')
-    top.forEach((s, i) => lines.push(`${medals[i]} ${d.nick(s.id)}: ${s.trips} рейс., ${Math.round(s.km)} км${s.reviews ? `, ★ ${s.rating.toFixed(1)}` : ''}`))
+    top.forEach((s, i) => lines.push(`${medals[i]} ${d.nick(s.id)}: ${s.trips} рейс.${s.reviews ? `, ★ ${s.rating.toFixed(1)}` : ''}`))
   }
   lines.push('', 'Спасибо всем за работу! 💚', '', '🎮 Игровой проект GreenTech RolePlay, все события вымышлены.')
   return lines.join('\n')

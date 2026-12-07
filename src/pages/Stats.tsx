@@ -60,7 +60,7 @@ function People({ period }: { period: string }) {
   return (
     <div className="card table-wrap" style={{ padding: 0 }}>
       <table>
-        <thead><tr><th>Сотрудник</th><th>Дней</th><th>Часов</th><th></th><th>Рейсов</th><th>Км</th><th>Выручка</th><th>Премии</th><th>Прогулы</th><th>Уваж.</th><th>Был на смене</th></tr></thead>
+        <thead><tr><th>Сотрудник</th><th>Дней</th><th>Часов</th><th></th><th>Рейсов</th><th>Выручка</th><th>Премии</th><th>Прогулы</th><th>Уваж.</th><th>Был на смене</th></tr></thead>
         <tbody>
           {rows.map(r => (
             <tr key={r.e.id} style={r.days === 0 ? { opacity: .6 } : undefined}>
@@ -69,7 +69,6 @@ function People({ period }: { period: string }) {
               <td>{r.hours.toFixed(1)}</td>
               <td style={{ width: 120 }}><div className="bar"><div style={{ width: `${(r.hours / maxH) * 100}%` }} /></div></td>
               <td>{r.trips}</td>
-              <td>{Math.round(r.km)}</td>
               <td className="nowrap">{money(r.revenue)}</td>
               <td className="nowrap pos">{money(r.bonus)}</td>
               <td className={r.absences ? 'neg' : 'muted'}>{r.absences}</td>

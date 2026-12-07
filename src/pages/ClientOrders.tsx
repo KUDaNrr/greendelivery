@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { ReviewForm, Stars } from './Reviews'
 import { db, useTable } from '../lib/store'
-import { fmtDateTime, money, routeKm, servicePrice } from '../lib/calc'
+import { fmtDateTime, money, servicePrice } from '../lib/calc'
 import { loadPlaces, placeName, type Place } from '../lib/wikimap'
 import { buildRoute } from '../lib/roads'
 import type { Order, OrderStatus, Point } from '../lib/types'
@@ -25,7 +25,6 @@ const STEPS: OrderStatus[] = ['new', 'accepted', 'in_progress', 'done']
 export function ClientOrder() {
   const { client } = useAuth()
   const { rows: services } = useTable('services')
-  const { rows: company } = useTable('company_info')
   const { types, modelsOf, typePhoto } = useVehicles()
   const nav = useNavigate()
   const [places, setPlaces] = useState<Place[]>([])
@@ -38,7 +37,6 @@ export function ClientOrder() {
   useEffect(() => { loadPlaces().then(p => setPlaces(p.filter(x => x.polygon || x.kind !== 'Рыбалка'))) }, [])
   if (!client) return null
 
-  const kmPerPx = company[0]?.settings?.km_per_px ?? 0.01
   const active = services.filter(s => s.active).sort((a, b) => a.sort - b.sort)
   const service = active.find(s => s.id === o.service_id)
   const vtype = types.find(t => t.id === o.vehicle_type_id)
@@ -50,7 +48,7 @@ export function ClientOrder() {
   const setStops = (stops: Point[]) => {
     const route = buildRoute(stops)
     set({
-      stops, route, distance_km: stops.length > 1 ? routeKm(route, kmPerPx) : 0,
+      stops, route, distance_km: 0,
       from_label: stops[0] ? placeName(stops[0], places) : '',
       to_label: stops.length > 1 ? placeName(stops[stops.length - 1], places) : '',
     })
@@ -72,10 +70,7 @@ export function ClientOrder() {
       </div>
 
       <div className="card stack">
-        <div className="row between">
-          <h2>🗺️ 1. Маршрут</h2>
-          {(o.stops?.length ?? 0) > 1 && <span className="badge green">≈ {o.distance_km} км по дорогам</span>}
-        </div>
+        <h2>🗺️ 1. Маршрут</h2>
         <MapView stops={o.stops ?? []} route={o.route ?? []} places={places} editable onStopsChange={setStops} height={460} />
         <div className="form" style={{ gridTemplateColumns: '1fr 1fr' }}>
           <Field label="🟢 Откуда"><input list="gd-client-places" value={o.from_label} onChange={e => set({ from_label: e.target.value })} placeholder="Точка А на карте или адрес" /></Field>
@@ -114,7 +109,6 @@ export function ClientOrder() {
             {service?.description && <div className="wide muted small">{service.description}</div>}
             <Field label="Что везём" wide><input value={o.cargo} onChange={e => set({ cargo: e.target.value })} placeholder="Мебель, стройматериалы, посылка…" /></Field>
             <Field label="Вес, т"><input type="number" min={0} step={0.1} value={o.weight_t} onChange={e => set({ weight_t: Number(e.target.value) })} /></Field>
-            <Field label="Расстояние, км"><input type="number" min={0} value={o.distance_km} onChange={e => set({ distance_km: Number(e.target.value) })} title="Считается по маршруту на карте" /></Field>
             {service && service.modifiers.length > 0 && (
               <div className="wide row">
                 {service.modifiers.map(m => (
@@ -213,7 +207,6 @@ export function MyOrders() {
               <div className="muted">
                 {services.find(s => s.id === o.service_id)?.name ?? '—'}{o.cargo ? ` · ${o.cargo}` : ''}
                 {typeOf(o.vehicle_type_id) && ` · ${typeOf(o.vehicle_type_id)!.icon} ${typeOf(o.vehicle_type_id)!.name}${o.vehicles > 1 ? ` × ${o.vehicles}` : ''}`}
-                {o.distance_km > 0 && ` · ≈ ${o.distance_km} км`}
               </div>
               <div className="row between">
                 <span className="muted small">{fmtDateTime(o.created_at)}{o.desired_time ? ` · ${o.desired_time}` : ''}</span>

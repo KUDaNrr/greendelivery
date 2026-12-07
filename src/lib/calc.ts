@@ -33,7 +33,7 @@ export const routeKm = (route: Point[], kmPerPx: number) => Math.round(routePx(r
 
 /** Price of a service for a trip */
 export function servicePrice(s: Service, km: number, tons: number, modifiers: string[]) {
-  let p = s.pricing === 'fixed' ? s.price : s.base_price + s.per_km * km + s.per_ton * tons
+  let p = s.pricing === 'fixed' ? s.price : s.base_price + s.per_ton * tons + 0 * km
   for (const m of s.modifiers) if (modifiers.includes(m.key)) p *= m.factor
   if (s.pricing === 'dynamic') p = Math.max(p, s.min_price)
   return Math.round(p / 100) * 100
@@ -69,7 +69,6 @@ export function waybillBonus(w: Pick<Waybill, 'distance_km' | 'price'> & { drive
   for (const r of rules) {
     if (!r.active) continue
     if (r.kind === 'per_waybill') b += r.value
-    if (r.kind === 'per_km') b += r.value * w.distance_km
     if (r.kind === 'percent_of_price') b += (share * r.value) / 100
   }
   return Math.round(b)
