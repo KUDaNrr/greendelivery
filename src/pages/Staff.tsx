@@ -21,7 +21,7 @@ export default function Staff() {
   const { error, run } = useAction()
   const manager = can('staff')
   const canRoles = can('roles')
-  const protectedEmp = (e: Employee) => !canRoles && (e.is_admin || !!posOf(e)?.permissions?.includes('roles'))
+  const protectedEmp = (e: Employee) => (!me?.is_admin && e.is_admin) || (!canRoles && !!posOf(e)?.permissions?.includes('roles'))
   const posOf = (e: Employee) => positions.find(p => p.id === e.position_id)
 
   const pending = employees.filter(e => e.link_status === 'pending' || e.status === 'pending')
@@ -123,7 +123,8 @@ function EmployeeModal({ value, onClose }: { value: Partial<Employee>; onClose: 
   const { busy, error, run } = useAction()
   const set = (patch: Partial<Employee>) => setE({ ...e, ...patch })
   const isNew = !value.id
-  const canRoles = can('roles')
+  const self = !!value.id && value.id === me?.id
+  const canRoles = can('roles') && (!!me?.is_admin || !self)
   const trainee = positions.find(p => p.name === 'Стажёр')
 
   const [confirmDel, setConfirmDel] = useState(false)
@@ -165,14 +166,14 @@ function EmployeeModal({ value, onClose }: { value: Partial<Employee>; onClose: 
             </select>
           ) : (
             <input disabled value={(isNew ? trainee?.name : positions.find(p => p.id === value.position_id)?.name) ?? '—'}
-              title="Должности назначает директор в меню «Права доступа»" />
+              title={self ? 'Свою должность может менять только админ' : 'Должности назначает директор в меню «Права доступа»'} />
           )}
         </Field>
         <Field label="Ссылка на ВК"><input value={e.vk_url ?? ''} onChange={x => set({ vk_url: x.target.value })} placeholder="https://vk.com/..." /></Field>
         <Field label="Выговоры"><input type="number" min={0} max={3} value={e.warnings ?? 0} onChange={x => set({ warnings: Number(x.target.value) })} /></Field>
         <Field label="В штате с"><input type="date" value={e.hired_at ?? ''} onChange={x => set({ hired_at: x.target.value })} /></Field>
         <Field label="Статус">
-          <select value={e.status} onChange={x => set({ status: x.target.value as Employee['status'] })}>
+          <select disabled={self && !me?.is_admin} value={e.status} onChange={x => set({ status: x.target.value as Employee['status'] })}>
             <option value="active">Работает</option>
             <option value="fired">Уволен</option>
             {value.status === 'pending' && <option value="pending">Кандидат</option>}
