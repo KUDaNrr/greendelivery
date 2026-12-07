@@ -15,7 +15,21 @@ export const localDay = (s: string) => {
 }
 export const periodOf = (s: string) => s.slice(0, 7)
 export const currentPeriod = () => today().slice(0, 7)
+/** Monday (YYYY-MM-DD) of the week that contains a local day: weekly payroll periods */
+export const weekOf = (day: string) => {
+  const d = new Date(day.slice(0, 10) + 'T12:00:00')
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+export const currentWeek = () => weekOf(today())
+/** Period key of a day: weekly for 'YYYY-MM-DD' periods, monthly for old 'YYYY-MM' ones */
+export const periodKey = (day: string, like: string) => like.length === 10 ? weekOf(day) : periodOf(day)
 export const periodTitle = (p: string) => {
+  if (p.length === 10) {
+    const a = new Date(p + 'T12:00:00'), b = new Date(a); b.setDate(a.getDate() + 6)
+    const dm = (d: Date) => d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '')
+    return `Неделя ${dm(a)} – ${dm(b)}`
+  }
   const [y, m] = p.split('-').map(Number)
   const t = new Date(y, m - 1, 1).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })
   return t.charAt(0).toUpperCase() + t.slice(1).replace(' г.', '')
