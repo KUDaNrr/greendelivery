@@ -28,6 +28,9 @@ function People() {
   const { busy, error, run } = useAction()
   const sorted = [...positions].sort((a, b) => a.sort - b.sort)
   const posOf = (e: Employee) => positions.find(p => p.id === e.position_id)
+  const amAdmin = !!me?.is_admin
+  // Only admins may change their own position or touch admins (the database enforces this too).
+  const locked = (e: Employee) => !amAdmin && (e.id === me?.id || e.is_admin)
   const list = employees.filter(e => e.status === 'active')
     .sort((a, b) => (posOf(a)?.sort ?? 99) - (posOf(b)?.sort ?? 99) || a.nickname.localeCompare(b.nickname))
 
@@ -44,7 +47,7 @@ function People() {
   return (
     <>
       <ErrorBox error={error} />
-      <div className="note small">«Админ» получает все права на сайте и в приложении, независимо от должности. Давайте его только тем, кому доверяете настройки.</div>
+      <div className="note small">«Админ» получает все права на сайте и в приложении, независимо от должности. Давайте его только тем, кому доверяете настройки. Менять свою должность, назначать админов и менять данные админов может только админ.</div>
       <div className="card table-wrap">
         <table>
           <thead><tr><th>Сотрудник</th><th>Должность</th><th>Что может</th><th>Админ</th></tr></thead>
@@ -56,7 +59,7 @@ function People() {
                 <tr key={e.id}>
                   <td><div className="row nowrap"><Avatar e={e} /><b>{e.nickname}</b></div></td>
                   <td style={{ minWidth: 220 }}>
-                    <select disabled={busy} value={e.position_id ?? ''} onChange={x => setPos(e, x.target.value)}>
+                    <select disabled={busy || locked(e)} title={locked(e) ? (e.is_admin ? 'Должность админа меняет только админ' : 'Свою должность может менять только админ') : undefined} value={e.position_id ?? ''} onChange={x => setPos(e, x.target.value)}>
                       <option value="">—</option>
                       {sorted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
@@ -65,7 +68,7 @@ function People() {
                     {perms.length === 0 ? <span className="muted">Только своё: смены, рейсы, зарплата</span>
                       : <div className="row" style={{ gap: 4 }}>{perms.map(k => <span key={k} className="badge blue">{PERMS.find(x => x.key === k)?.title}</span>)}</div>}
                   </td>
-                  <td><label className="check"><input type="checkbox" disabled={busy} checked={e.is_admin} onChange={x => setAdmin(e, x.target.checked)} /> {e.is_admin ? <span className="badge green">админ</span> : ''}</label></td>
+                  <td><label className="check"><input type="checkbox" disabled={busy || !amAdmin} title={amAdmin ? undefined : 'Назначать админов может только админ'} checked={e.is_admin} onChange={x => setAdmin(e, x.target.checked)} /> {e.is_admin ? <span className="badge green">админ</span> : ''}</label></td>
                 </tr>
               )
             })}
