@@ -5,6 +5,7 @@ import { log } from '../lib/actions'
 import { fmtDate, money, today } from '../lib/calc'
 import type { Employee } from '../lib/types'
 import { Avatar, ErrorBox, Field, Modal, useAction } from '../components/ui'
+import { useDriverRatings } from '../components/HonorBoard'
 
 const vkLink = (e: Employee) => e.vk_url || (e.vk_id ? `https://vk.com/id${e.vk_id}` : '')
 
@@ -14,6 +15,7 @@ export default function Staff() {
   const { rows: positions } = useTable('positions')
   const [q, setQ] = useState('')
   const [showFired, setShowFired] = useState(false)
+  const ratings = useDriverRatings()
   const [edit, setEdit] = useState<Partial<Employee> | null>(null)
   const { error, run } = useAction()
   const manager = can('staff')
@@ -76,7 +78,7 @@ export default function Staff() {
       <div className="card table-wrap" style={{ padding: 0 }}>
         <table>
           <thead><tr>
-            <th>Ник</th><th>ФИО</th><th>Должность</th><th>ВК</th><th>Выговоры</th><th>Оклад</th><th>В штате с</th>{manager && <th></th>}
+            <th>Ник</th><th>ФИО</th><th>Должность</th><th>ВК</th><th>Выговоры</th><th>Рейтинг</th><th>Оклад</th><th>В штате с</th>{manager && <th></th>}
           </tr></thead>
           <tbody>
             {list.map(e => {
@@ -94,6 +96,7 @@ export default function Staff() {
                       <button className="ghost" title="Снять выговор" disabled={e.warnings <= 0} onClick={() => setWarnings(e, e.warnings - 1)}>－</button>
                     </>}
                   </td>
+                  <td className="nowrap">{ratings.get(e.id) ? <span className="gold" title={`${ratings.get(e.id)!.count} отз.`}>★ {ratings.get(e.id)!.avg.toFixed(1)}</span> : <span className="muted">—</span>}</td>
                   <td className="nowrap">{p ? money(p.salary) : '—'}</td>
                   <td className="nowrap">{fmtDate(e.hired_at)}</td>
                   {manager && <td className="right">{!protectedEmp(e) && <button className="ghost" onClick={() => setEdit(e)}>Изменить</button>}</td>}

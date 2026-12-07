@@ -342,3 +342,13 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--green); }
 .review-bar .bar { flex: 1; height: 8px; border-radius: 99px; background: rgba(255,255,255,.06); overflow: hidden; }
 .review-bar .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb347, #ffd36e); border-radius: 99px; }
 .review-form { padding: 12px; border-radius: 12px; border: 1px dashed rgba(255, 200, 87, .4); background: rgba(255, 200, 87, .05); gap: 8px; }
+
+/* Board of honour */
+.gold { color: var(--yellow); font-weight: 700; }
+.podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; align-items: end; }
+.podium-place { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 16px 10px; border-radius: 14px; background: rgba(0,0,0,.2); border: 1px solid var(--line); }
+.podium-place .medal { font-size: 30px; line-height: 1; }
+.podium-place.p1 { order: 2; padding-top: 26px; border-color: rgba(255, 200, 87, .5); background: linear-gradient(180deg, rgba(255, 200, 87, .14), rgba(0,0,0,.2)); box-shadow: 0 12px 40px -14px rgba(255, 200, 87, .45); }
+.podium-place.p2 { order: 1; }
+.podium-place.p3 { order: 3; }
+@media (max-width: 700px) { .podium { grid-template-columns: 1fr; } .podium-place { order: 0 !important; } }

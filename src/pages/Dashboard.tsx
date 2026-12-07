@@ -4,6 +4,7 @@ import { useTable } from '../lib/store'
 import { actionTitle, bonusesFor, endShift, payrollTotal, startShift } from '../lib/actions'
 import { driversOf, currentPeriod, fmtDateTime, localDay, money, periodOf, periodTitle, shiftHours, statusTitle } from '../lib/calc'
 import { Avatar, ErrorBox, Stat, useAction, useEmployees } from '../components/ui'
+import HonorBoard from '../components/HonorBoard'
 
 export default function Dashboard() {
   const { me, can, position } = useAuth()
@@ -67,6 +68,8 @@ export default function Dashboard() {
         <Stat icon="💵" tone="yellow" label="К выплате" value={myPay ? money(payrollTotal(myPay)) : money((position?.salary ?? 0) + bonus)} />
         <Stat icon="⚠️" tone={me.warnings ? 'neg' : 'blue'} label="Выговоры" value={`${me.warnings}/3`} />
       </div>
+
+      <HonorBoard />
 
       {(pendingPeople.length > 0 || toApprove.length > 0 || newOrders.length > 0) && (
         <div className="card" style={{ borderColor: 'rgba(255,200,87,.35)' }}>
