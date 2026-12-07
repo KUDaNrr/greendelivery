@@ -40,8 +40,8 @@ export default function Staff() {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="row between">
-        <h1 style={{ margin: 0 }}>Сотрудники <span className="muted">({employees.filter(e => e.status === 'active').length})</span></h1>
+      <div className="page-head">
+        <h1>Сотрудники <span className="muted">({employees.filter(e => e.status === 'active').length})</span></h1>
         {manager && <button className="primary" onClick={() => setEdit({ status: 'active', warnings: 0, hired_at: today() })}>+ Добавить</button>}
       </div>
       <ErrorBox error={error} />

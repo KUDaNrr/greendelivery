@@ -20,11 +20,25 @@ export function Field({ label, children, wide }: { label: string; children: Reac
   return <label className={'field' + (wide ? ' wide' : '')}>{label}{children}</label>
 }
 
-export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: 'pos' | 'neg' }) {
+type Tone = 'pos' | 'neg' | 'blue' | 'violet' | 'yellow'
+export function Stat({ label, value, tone, icon }: { label: string; value: ReactNode; tone?: Tone; icon?: string }) {
+  const colored = tone === 'pos' || tone === 'neg'
   return (
-    <div className="card stat">
-      <div className="label">{label}</div>
-      <div className={'value ' + (tone ?? '')}>{value}</div>
+    <div className={'card stat ' + (tone ?? '')}>
+      {icon && <div className="chip">{icon}</div>}
+      <div style={{ minWidth: 0 }}>
+        <div className="label">{label}</div>
+        <div className={'value ' + (colored ? tone : '')}>{value}</div>
+      </div>
+    </div>
+  )
+}
+
+export function PageHead({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="page-head">
+      <div><h1>{title}</h1>{sub && <div className="sub">{sub}</div>}</div>
+      {children && <div className="row">{children}</div>}
     </div>
   )
 }
@@ -44,9 +58,10 @@ export function ErrorBox({ error }: { error: string }) {
   return error ? <div className="error">{error}</div> : null
 }
 
-export function Avatar({ e }: { e?: Pick<Employee, 'avatar_url' | 'nickname'> | null }) {
-  if (e?.avatar_url) return <img className="avatar" src={e.avatar_url} alt="" />
-  return <span className="avatar">{e?.nickname?.[0] ?? '?'}</span>
+export function Avatar({ e, lg }: { e?: Pick<Employee, 'avatar_url' | 'nickname'> | null; lg?: boolean }) {
+  const cls = 'avatar' + (lg ? ' lg' : '')
+  if (e?.avatar_url) return <img className={cls} src={e.avatar_url} alt="" />
+  return <span className={cls}>{e?.nickname?.[0] ?? '?'}</span>
 }
 
 /** Employee name helpers */

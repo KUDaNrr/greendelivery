@@ -32,34 +32,37 @@ export default function About() {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="row between">
+      <div className="hero">
+        <div className="truck">🚚</div>
+        <div className="row between" style={{ position: 'relative' }}>
         <div>
-          <h1 style={{ marginBottom: 4 }}>{c.name}</h1>
-          <div className="muted">{c.slogan}</div>
+          <h1>{c.name}</h1>
+          <div className="sub">{c.slogan}</div>
         </div>
         {can('leader') && <button onClick={() => setEdit(true)}>Изменить</button>}
+        </div>
       </div>
       <div className="grid g2">
-        <div className="card">
-          <h2>О компании</h2>
+        <div className="card lift">
+          <h2>🚚 О компании</h2>
           <div style={{ whiteSpace: 'pre-wrap' }}>{c.about}</div>
         </div>
-        <div className="card">
-          <h2>Связь с нами</h2>
+        <div className="card lift">
+          <h2>💬 Связь с нами</h2>
           <div className="stack">
-            {c.links.map((l, i) => <a key={i} href={l.url} target="_blank" rel="noreferrer">🔗 {l.title}</a>)}
+            {c.links.map((l, i) => <a key={i} className="btn" href={l.url} target="_blank" rel="noreferrer">🔗 {l.title}</a>)}
             {c.links.length === 0 && <div className="muted">Ссылки не указаны</div>}
           </div>
         </div>
       </div>
       <div className="card">
-        <h2>Руководство</h2>
+        <h2>👔 Руководство</h2>
         <div className="grid g4">
           {leaders.map(l => {
             const vk = l.vk_url || (l.vk_id ? `https://vk.com/id${l.vk_id}` : '')
             return (
-              <div key={l.id} className="row" style={{ alignItems: 'flex-start' }}>
-                <Avatar e={l} />
+              <div key={l.id} className="person">
+                <Avatar e={l} lg />
                 <div>
                   <b>{l.nickname}</b>
                   <div className="small">{l.position}</div>

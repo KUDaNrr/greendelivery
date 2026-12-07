@@ -22,7 +22,7 @@ export default function Settings() {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <h1 style={{ margin: 0 }}>Настройки</h1>
+      <h1>Настройки</h1>
       <ErrorBox error={error} />
 
       <div className="card">

@@ -3,7 +3,7 @@ import { useAuth } from '../lib/auth'
 import { useTable } from '../lib/store'
 import { actionTitle, bonusesFor, endShift, payrollTotal, startShift } from '../lib/actions'
 import { currentPeriod, fmtDateTime, localDay, money, periodOf, periodTitle, shiftHours, statusTitle } from '../lib/calc'
-import { ErrorBox, Stat, useAction, useEmployees } from '../components/ui'
+import { Avatar, ErrorBox, Stat, useAction, useEmployees } from '../components/ui'
 
 export default function Dashboard() {
   const { me, can, position } = useAuth()
@@ -31,29 +31,44 @@ export default function Dashboard() {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="row between">
-        <h1 style={{ margin: 0 }}>Привет, {me.nickname}!</h1>
-        <div className="row">
-          {open
-            ? <><span className="badge green">На смене с {fmtDateTime(open.started_at)}</span>
-                <button disabled={busy} onClick={() => run(() => endShift(me, open.id))}>Закончить смену</button></>
-            : <button className="primary" disabled={busy} onClick={() => run(() => startShift(me))}>Начать смену</button>}
+      <div className="hero">
+        <div className="truck">🚚</div>
+        <div className="row between" style={{ alignItems: 'flex-end', position: 'relative' }}>
+          <div className="row" style={{ gap: 16 }}>
+            <Avatar e={me} lg />
+            <div>
+              <h1>Привет, {me.nickname}!</h1>
+              <div className="sub">{position?.name ?? 'Сотрудник'} · {periodTitle(period)}</div>
+            </div>
+          </div>
+          <div className="row">
+            {open
+              ? <><span className="badge green live">На смене с {fmtDateTime(open.started_at)}</span>
+                  <button className="big" disabled={busy} onClick={() => run(() => endShift(me, open.id))}>⏹ Закончить смену</button></>
+              : <button className="primary big" disabled={busy} onClick={() => run(() => startShift(me))}>▶ Начать смену</button>}
+          </div>
         </div>
       </div>
       <ErrorBox error={error} />
 
       <div className="grid g4">
-        <Stat label="Должность" value={<span style={{ fontSize: 17 }}>{position?.name ?? '—'}</span>} />
-        <Stat label={`Рейсы · ${periodTitle(period)}`} value={doneThisMonth.length} />
-        <Stat label="Часов на смене" value={hours.toFixed(1)} />
-        <Stat label="Премия за месяц" value={money(bonus)} tone="pos" />
-        <Stat label="Выговоры" value={`${me.warnings}/3`} tone={me.warnings ? 'neg' : undefined} />
-        <Stat label="К выплате" value={myPay ? money(payrollTotal(myPay)) : money((position?.salary ?? 0) + bonus)} />
+        <Link to="/waybills/new" className="tile"><div className="chip">🗺️</div><div><b>Новый путевой лист</b><span>Маршрут по карте и расчёт цены</span></div></Link>
+        <Link to="/waybills" className="tile"><div className="chip">📋</div><div><b>Путевые листы</b><span>Все рейсы и их статусы</span></div></Link>
+        <Link to="/staff" className="tile"><div className="chip">👥</div><div><b>Сотрудники</b><span>Штат, должности, связь</span></div></Link>
+        <Link to="/payroll" className="tile"><div className="chip">💰</div><div><b>Зарплата</b><span>Оклад, премии, выплаты</span></div></Link>
+      </div>
+
+      <div className="grid g4">
+        <Stat icon="🚚" tone="blue" label={`Рейсов за ${periodTitle(period).toLowerCase()}`} value={doneThisMonth.length} />
+        <Stat icon="⏱️" tone="violet" label="Часов на смене" value={hours.toFixed(1)} />
+        <Stat icon="⭐" tone="pos" label="Премия за месяц" value={money(bonus)} />
+        <Stat icon="💵" tone="yellow" label="К выплате" value={myPay ? money(payrollTotal(myPay)) : money((position?.salary ?? 0) + bonus)} />
+        <Stat icon="⚠️" tone={me.warnings ? 'neg' : 'blue'} label="Выговоры" value={`${me.warnings}/3`} />
       </div>
 
       {can('manager') && (pendingPeople.length > 0 || toApprove.length > 0) && (
-        <div className="card">
-          <h2>Ждут решения</h2>
+        <div className="card" style={{ borderColor: 'rgba(255,200,87,.35)' }}>
+          <h2>🔔 Ждут решения</h2>
           <div className="stack">
             {pendingPeople.map(e => (
               <div key={e.id} className="row between">
@@ -73,7 +88,7 @@ export default function Dashboard() {
 
       <div className="grid g2">
         <div className="card">
-          <div className="row between"><h2>Мои рейсы</h2><Link to="/waybills/new">+ Новый путевой лист</Link></div>
+          <div className="row between"><h2>🚛 Мои рейсы</h2><Link to="/waybills/new">+ Новый путевой лист</Link></div>
           {active.length === 0 ? <div className="empty">Активных рейсов нет</div> : (
             <table><tbody>
               {active.map(w => (
@@ -87,11 +102,11 @@ export default function Dashboard() {
           )}
         </div>
         <div className="card">
-          <h2>Сейчас на смене ({onShift.length})</h2>
+          <h2>🟢 Сейчас на смене ({onShift.length})</h2>
           {onShift.length === 0 ? <div className="empty">Никого нет</div> : (
             <div className="row">{onShift.map(s => <span key={s.id} className="badge green">{name(s.employee_id)}</span>)}</div>
           )}
-          <h2 className="mt">Последние события</h2>
+          <h2 className="mt">🕑 Последние события</h2>
           <div className="stack small" style={{ gap: 6 }}>
             {[...log].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12).map(l => (
               <div key={l.id}>
