@@ -21,11 +21,11 @@ export default function Payroll() {
     const bonus = bonusesFor(currentPeriod(), waybills).get(me.id) ?? 0
     return (
       <div className="stack" style={{ gap: 16 }}>
-        <h1 style={{ margin: 0 }}>Моя зарплата</h1>
+        <h1>Моя зарплата</h1>
         <div className="grid g4">
-          <Stat label="Оклад" value={money(position?.salary ?? 0)} />
-          <Stat label="Премии в этом месяце" value={money(bonus)} tone="pos" />
-          <Stat label="Ожидается" value={money((position?.salary ?? 0) + bonus)} />
+          <Stat icon="💼" tone="blue" label="Оклад" value={money(position?.salary ?? 0)} />
+          <Stat icon="⭐" label="Премии в этом месяце" value={money(bonus)} tone="pos" />
+          <Stat icon="💵" tone="yellow" label="Ожидается" value={money((position?.salary ?? 0) + bonus)} />
         </div>
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table>
@@ -53,8 +53,8 @@ export default function Payroll() {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="row between">
-        <h1 style={{ margin: 0 }}>Зарплатная ведомость</h1>
+      <div className="page-head">
+        <h1>Зарплатная ведомость</h1>
         <div className="row">
           <PeriodPicker value={period} onChange={setPeriod} periods={lastPeriods()} />
           <button disabled={busy} onClick={() => run(() => generatePayroll(period, employees, positions, waybills, payrolls))}>
@@ -70,9 +70,9 @@ export default function Payroll() {
       <div className="muted small">Оклад берётся по должности, премии начисляются автоматически за подтверждённые путевые листы за месяц. При выдаче сумма списывается в финансы как расход «Зарплата».</div>
       <ErrorBox error={error} />
       <div className="grid g4">
-        <Stat label={`Фонд · ${periodTitle(period)}`} value={money(total)} />
-        <Stat label="Выдано" value={money(rows.filter(p => p.paid).reduce((a, p) => a + payrollTotal(p), 0))} tone="pos" />
-        <Stat label="Осталось выдать" value={money(unpaid.reduce((a, p) => a + payrollTotal(p), 0))} tone={unpaid.length ? 'neg' : undefined} />
+        <Stat icon="💼" tone="blue" label={`Фонд · ${periodTitle(period)}`} value={money(total)} />
+        <Stat icon="✅" label="Выдано" value={money(rows.filter(p => p.paid).reduce((a, p) => a + payrollTotal(p), 0))} tone="pos" />
+        <Stat icon="⏳" label="Осталось выдать" value={money(unpaid.reduce((a, p) => a + payrollTotal(p), 0))} tone={unpaid.length ? 'neg' : undefined} />
       </div>
       <div className="card table-wrap" style={{ padding: 0 }}>
         <table>

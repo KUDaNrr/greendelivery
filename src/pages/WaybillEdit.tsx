@@ -97,7 +97,7 @@ export default function WaybillEdit() {
       <div className="row between">
         <div className="row">
           <Link to="/waybills">← Путевые листы</Link>
-          <h1 style={{ margin: 0 }}>{isNew ? 'Новый путевой лист' : `Путевой лист №${w.number}`}</h1>
+          <h1>{isNew ? 'Новый путевой лист' : `Путевой лист №${w.number}`}</h1>
           {!isNew && <span className={statusBadge[w.status!]}>{statusTitle[w.status!]}</span>}
         </div>
         <div className="row">

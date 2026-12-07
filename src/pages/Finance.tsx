@@ -46,8 +46,8 @@ export default function Finance() {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="row between">
-        <h1 style={{ margin: 0 }}>Финансы</h1>
+      <div className="page-head">
+        <h1>Финансы</h1>
         <div className="row">
           <PeriodPicker value={period} onChange={setPeriod} periods={periods} />
           <button className="primary" onClick={() => setForm({ kind: 'income', date: today(), category: 'Перевозка' })}>+ Операция</button>
@@ -56,15 +56,15 @@ export default function Finance() {
       <ErrorBox error={error} />
 
       <div className="grid g4">
-        <Stat label="Баланс компании" value={money(balance)} tone={balance >= 0 ? 'pos' : 'neg'} />
-        <Stat label={`Доход · ${periodTitle(period)}`} value={'+' + money(income)} tone="pos" />
-        <Stat label="Расход" value={'−' + money(expense)} tone="neg" />
-        <Stat label="Итог месяца" value={money(income - expense)} tone={income - expense >= 0 ? 'pos' : 'neg'} />
+        <Stat icon="🏦" label="Баланс компании" value={money(balance)} tone={balance >= 0 ? 'pos' : 'neg'} />
+        <Stat icon="📈" label={`Доход · ${periodTitle(period)}`} value={'+' + money(income)} tone="pos" />
+        <Stat icon="📉" label="Расход" value={(expense ? '−' : '') + money(expense)} tone="neg" />
+        <Stat icon="🧾" label="Итог месяца" value={money(income - expense)} tone={income - expense >= 0 ? 'pos' : 'neg'} />
       </div>
 
       <div className="grid g2">
         <div className="card">
-          <h2>По месяцам</h2>
+          <h2>📅 По месяцам</h2>
           <table>
             <thead><tr><th>Месяц</th><th className="right">Доход</th><th className="right">Расход</th><th className="right">Итого</th></tr></thead>
             <tbody>
@@ -81,7 +81,7 @@ export default function Finance() {
           {monthly.length === 0 && <div className="empty">Операций пока нет</div>}
         </div>
         <div className="card">
-          <h2>Расходы по статьям</h2>
+          <h2>📊 Расходы по статьям</h2>
           <div className="stack">
             {[...byCat.entries()].sort((a, b) => b[1] - a[1]).map(([c, v]) => (
               <div key={c}>

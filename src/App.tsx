@@ -56,12 +56,12 @@ function Shell() {
         <button onClick={() => setOpen(!open)}>☰</button>
       </div>
       <aside className={'side' + (open ? ' open' : '')} onClick={() => setOpen(false)}>
-        <div className="brand"><span className="logo">G</span>{name}</div>
+        <div className="brand"><span className="logo">G</span><div>{name}<small>Транспортная компания</small></div></div>
         <nav className="nav stack" style={{ gap: 2 }}>
           {visible.map(n => (
             <div key={n.to}>
               {n.section && <div className="sep">{n.section}</div>}
-              <NavLink to={n.to} end={n.to === '/'}>{n.icon} {n.title}</NavLink>
+              <NavLink to={n.to} end={n.to === '/'}><span className="ico">{n.icon}</span>{n.title}</NavLink>
             </div>
           ))}
         </nav>

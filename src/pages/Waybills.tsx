@@ -25,8 +25,8 @@ export default function Waybills() {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="row between">
-        <h1 style={{ margin: 0 }}>Путевые листы</h1>
+      <div className="page-head">
+        <h1>Путевые листы</h1>
         <button className="primary" onClick={() => nav('/waybills/new')}>+ Новый путевой лист</button>
       </div>
       <div className="row">

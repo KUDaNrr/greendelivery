@@ -14,11 +14,11 @@ export default function Prices() {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="row between">
-        <h1 style={{ margin: 0 }}>Цены на услуги</h1>
+      <div className="page-head">
+        <div><h1>Цены на услуги</h1><div className="sub">Фиксированные тарифы и калькулятор для перевозок по расстоянию и весу</div></div>
         {manager && <button className="primary" onClick={() => setEdit({ pricing: 'fixed', active: true, modifiers: [], sort: 100 })}>+ Услуга</button>}
       </div>
-      <div className="grid g2">
+      <div className="grid g3" style={{ alignItems: 'start' }}>
         {list.map(s => <ServiceCard key={s.id} s={s} onEdit={manager ? () => setEdit(s) : undefined} />)}
       </div>
       {list.length === 0 && <div className="empty">Услуги ещё не добавлены</div>}
@@ -32,7 +32,7 @@ function ServiceCard({ s, onEdit }: { s: Service; onEdit?: () => void }) {
   const [t, setT] = useState(1)
   const [mods, setMods] = useState<string[]>([])
   return (
-    <div className="card stack" style={!s.active ? { opacity: .5 } : undefined}>
+    <div className="card lift stack" style={!s.active ? { opacity: .5 } : undefined}>
       <div className="row between">
         <h2 style={{ margin: 0 }}>{s.name}</h2>
         <div className="row">
@@ -42,7 +42,7 @@ function ServiceCard({ s, onEdit }: { s: Service; onEdit?: () => void }) {
       </div>
       {s.description && <div className="muted">{s.description}</div>}
       {s.pricing === 'fixed' ? (
-        <div style={{ fontSize: 24, fontWeight: 700 }} className="pos">{money(s.price)}</div>
+        <div className="price-big">{money(s.price)}</div>
       ) : (
         <>
           <div className="small muted">
@@ -63,7 +63,7 @@ function ServiceCard({ s, onEdit }: { s: Service; onEdit?: () => void }) {
               ))}
             </div>
           )}
-          <div className="row between"><span className="muted">Расчёт:</span><span style={{ fontSize: 22, fontWeight: 700 }} className="pos">{money(servicePrice(s, km, t, mods))}</span></div>
+          <div className="row between"><span className="muted">Расчёт:</span><span className="price-big">{money(servicePrice(s, km, t, mods))}</span></div>
         </>
       )}
     </div>

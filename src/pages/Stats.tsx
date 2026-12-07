@@ -14,8 +14,8 @@ export default function Stats() {
   const [tab, setTab] = useState<'people' | 'absences' | 'log'>('people')
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div className="row between">
-        <h1 style={{ margin: 0 }}>Статистика персонала</h1>
+      <div className="page-head">
+        <h1>Статистика персонала</h1>
         <PeriodPicker value={period} onChange={setPeriod} periods={lastPeriods()} />
       </div>
       <div className="tabs">
