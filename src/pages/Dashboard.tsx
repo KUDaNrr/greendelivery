@@ -11,6 +11,7 @@ export default function Dashboard() {
   const { rows: waybills } = useTable('waybills')
   const { rows: payrolls } = useTable('payrolls')
   const { rows: log } = useTable('activity_log')
+  const { rows: orders } = useTable('orders')
   const { employees, name } = useEmployees()
   const { busy, error, run } = useAction()
   if (!me) return null
@@ -25,8 +26,9 @@ export default function Dashboard() {
   const myPay = payrolls.find(p => p.employee_id === me.id && p.period === period)
   const active = myWaybills.filter(w => w.status === 'planned' || w.status === 'in_progress')
 
-  const pendingPeople = employees.filter(e => e.link_status === 'pending' || e.status === 'pending')
-  const toApprove = waybills.filter(w => w.status === 'done')
+  const pendingPeople = can('staff') ? employees.filter(e => e.link_status === 'pending' || e.status === 'pending') : []
+  const toApprove = can('waybills') ? waybills.filter(w => w.status === 'done') : []
+  const newOrders = can('orders') ? orders.filter(o => o.status === 'new') : []
   const onShift = shifts.filter(s => !s.ended_at)
 
   return (
@@ -54,7 +56,7 @@ export default function Dashboard() {
       <div className="grid g4">
         <Link to="/waybills/new" className="tile"><div className="chip">🗺️</div><div><b>Новый путевой лист</b><span>Маршрут по карте и расчёт цены</span></div></Link>
         <Link to="/waybills" className="tile"><div className="chip">📋</div><div><b>Путевые листы</b><span>Все рейсы и их статусы</span></div></Link>
-        <Link to="/staff" className="tile"><div className="chip">👥</div><div><b>Сотрудники</b><span>Штат, должности, связь</span></div></Link>
+        <Link to="/orders" className="tile"><div className="chip">📦</div><div><b>Заказы клиентов</b><span>Новые заявки и их статусы</span></div></Link>
         <Link to="/payroll" className="tile"><div className="chip">💰</div><div><b>Зарплата</b><span>Оклад, премии, выплаты</span></div></Link>
       </div>
 
@@ -66,7 +68,7 @@ export default function Dashboard() {
         <Stat icon="⚠️" tone={me.warnings ? 'neg' : 'blue'} label="Выговоры" value={`${me.warnings}/3`} />
       </div>
 
-      {can('manager') && (pendingPeople.length > 0 || toApprove.length > 0) && (
+      {(pendingPeople.length > 0 || toApprove.length > 0 || newOrders.length > 0) && (
         <div className="card" style={{ borderColor: 'rgba(255,200,87,.35)' }}>
           <h2>🔔 Ждут решения</h2>
           <div className="stack">
@@ -74,6 +76,12 @@ export default function Dashboard() {
               <div key={e.id} className="row between">
                 <span>👤 Заявка сотрудника <b>{e.nickname}</b> {e.status === 'active' ? '(привязка аккаунта)' : '(новый)'}</span>
                 <Link to="/staff">Открыть</Link>
+              </div>
+            ))}
+            {newOrders.map(o => (
+              <div key={o.id} className="row between">
+                <span>📦 Новый заказ клиента №{o.number}: {o.from_label || '?'} → {o.to_label || '?'}</span>
+                <Link to="/orders">Открыть</Link>
               </div>
             ))}
             {toApprove.map(w => (

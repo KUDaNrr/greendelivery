@@ -24,7 +24,7 @@ export default function Stats() {
         <button className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>Журнал действий</button>
       </div>
       {tab === 'people' && <People period={period} />}
-      {tab === 'absences' && <Absences period={period} canEdit={can('manager')} />}
+      {tab === 'absences' && <Absences period={period} canEdit={can('attendance')} />}
       {tab === 'log' && <Log period={period} />}
     </div>
   )

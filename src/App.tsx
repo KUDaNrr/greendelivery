@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react'
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import { backend, resetDemo } from './lib/backend'
-import { accessTitle } from './lib/calc'
 import { useTable } from './lib/store'
 import { Avatar } from './components/ui'
 import Login from './pages/Login'
@@ -16,38 +15,60 @@ import Payroll from './pages/Payroll'
 import Prices from './pages/Prices'
 import About from './pages/About'
 import Settings from './pages/Settings'
+import Access from './pages/Access'
+import Orders from './pages/Orders'
+import { ClientOrder, MyOrders } from './pages/ClientOrders'
+import type { Perm } from './lib/types'
 
-type Need = 'public' | 'employee' | 'manager' | 'leader'
-const NAV: { to: string; title: string; icon: string; need: Need; section?: string }[] = [
-  { to: '/', title: 'Главная', icon: '🏠', need: 'employee' },
-  { to: '/waybills', title: 'Путевые листы', icon: '🗺️', need: 'employee' },
-  { to: '/staff', title: 'Сотрудники', icon: '👥', need: 'employee' },
-  { to: '/stats', title: 'Статистика', icon: '📊', need: 'employee' },
-  { to: '/payroll', title: 'Зарплаты', icon: '💰', need: 'employee' },
-  { to: '/finance', title: 'Финансы', icon: '📈', need: 'manager', section: 'Управление' },
-  { to: '/settings', title: 'Настройки', icon: '⚙️', need: 'leader' },
+type Need = 'public' | 'staff_member' | 'client' | Perm
+type NavItem = { to: string; title: string; icon: string; need: Need | Need[]; section?: string }
+const STAFF_NAV: NavItem[] = [
+  { to: '/', title: 'Главная', icon: '🏠', need: 'staff_member' },
+  { to: '/orders', title: 'Заказы клиентов', icon: '📦', need: 'staff_member' },
+  { to: '/waybills', title: 'Путевые листы', icon: '🗺️', need: 'staff_member' },
+  { to: '/staff', title: 'Сотрудники', icon: '👥', need: 'staff_member' },
+  { to: '/stats', title: 'Статистика', icon: '📊', need: 'staff_member' },
+  { to: '/payroll', title: 'Зарплаты', icon: '💰', need: 'staff_member' },
+  { to: '/finance', title: 'Финансы', icon: '📈', need: 'finance', section: 'Управление' },
+  { to: '/access', title: 'Права доступа', icon: '🛡️', need: 'roles' },
+  { to: '/settings', title: 'Настройки', icon: '⚙️', need: 'settings' },
   { to: '/about', title: 'О компании', icon: 'ℹ️', need: 'public', section: 'Компания' },
   { to: '/prices', title: 'Цены', icon: '🏷️', need: 'public' },
 ]
+const CLIENT_NAV: NavItem[] = [
+  { to: '/order', title: 'Оформить заказ', icon: '📝', need: 'client' },
+  { to: '/my-orders', title: 'Мои заказы', icon: '📦', need: 'client' },
+  { to: '/prices', title: 'Цены', icon: '🏷️', need: 'public' },
+  { to: '/about', title: 'О компании и связь', icon: 'ℹ️', need: 'public' },
+]
 
-function Guard({ need, children }: { need: Need; children: ReactNode }) {
-  const { can } = useAuth()
-  if (need === 'public' || can(need)) return <>{children}</>
-  return <Navigate to="/" replace />
+function useAllowed() {
+  const auth = useAuth()
+  return (need: Need | Need[]) => (Array.isArray(need) ? need : [need]).some(n =>
+    n === 'public' || (n === 'staff_member' ? auth.isStaff : n === 'client' ? !!auth.client : auth.can(n)))
+}
+
+function Guard({ need, children }: { need: Need | Need[]; children: ReactNode }) {
+  const allowed = useAllowed()
+  const { client } = useAuth()
+  if (allowed(need)) return <>{children}</>
+  return <Navigate to={client ? '/order' : '/'} replace />
 }
 
 function Shell() {
   const auth = useAuth()
+  const allowed = useAllowed()
   const { rows: company } = useTable('company_info')
   const [open, setOpen] = useState(false)
   const loc = useLocation()
   const isPublic = ['/about', '/prices'].includes(loc.pathname)
 
   if (!auth.ready) return <div className="center-page muted">Загрузка…</div>
-  if (auth.access === 'none' && !isPublic) return <Login />
+  if (!auth.isStaff && !auth.client && !isPublic) return <Login />
+  if (auth.client && loc.pathname === '/') return <Navigate to="/order" replace />
 
   const name = company[0]?.name ?? 'GreenDelivery'
-  const visible = NAV.filter(n => n.need === 'public' || auth.can(n.need))
+  const visible = (auth.client ? CLIENT_NAV : STAFF_NAV).filter(n => allowed(n.need))
 
   return (
     <div className="app">
@@ -66,9 +87,14 @@ function Shell() {
           ))}
         </nav>
         <div className="who">
-          {auth.me && auth.access !== 'none' ? (
+          {auth.client ? (
             <div className="stack" style={{ gap: 6 }}>
-              <div className="row"><Avatar e={auth.me} /><div><b>{auth.me.nickname}</b><div className="muted small">{auth.position?.name ?? accessTitle.employee}</div></div></div>
+              <div className="row nowrap"><Avatar e={auth.client} /><div><b>{auth.client.nickname}</b><div className="muted small">Клиент</div></div></div>
+              <div className="row"><button className="ghost small" onClick={auth.logout}>Выйти</button></div>
+            </div>
+          ) : auth.me && auth.isStaff ? (
+            <div className="stack" style={{ gap: 6 }}>
+              <div className="row"><Avatar e={auth.me} /><div><b>{auth.me.nickname}</b><div className="muted small">{auth.position?.name ?? 'Сотрудник'}{auth.me.is_admin ? ' · админ' : ''}</div></div></div>
               <div className="row">
                 <button className="ghost small" onClick={auth.logout}>Выйти</button>
                 {backend.mode === 'demo' && <button className="ghost small" onClick={resetDemo} title="Вернуть демо-данные к исходным">Сбросить демо</button>}
@@ -82,14 +108,18 @@ function Shell() {
       </aside>
       <main className="main">
         <Routes>
-          <Route path="/" element={<Guard need="employee"><Dashboard /></Guard>} />
-          <Route path="/waybills" element={<Guard need="employee"><Waybills /></Guard>} />
-          <Route path="/waybills/:id" element={<Guard need="employee"><WaybillEdit /></Guard>} />
-          <Route path="/staff" element={<Guard need="employee"><Staff /></Guard>} />
-          <Route path="/stats" element={<Guard need="employee"><Stats /></Guard>} />
-          <Route path="/payroll" element={<Guard need="employee"><Payroll /></Guard>} />
-          <Route path="/finance" element={<Guard need="manager"><Finance /></Guard>} />
-          <Route path="/settings" element={<Guard need="leader"><Settings /></Guard>} />
+          <Route path="/" element={<Guard need="staff_member"><Dashboard /></Guard>} />
+          <Route path="/orders" element={<Guard need="staff_member"><Orders /></Guard>} />
+          <Route path="/waybills" element={<Guard need="staff_member"><Waybills /></Guard>} />
+          <Route path="/waybills/:id" element={<Guard need="staff_member"><WaybillEdit /></Guard>} />
+          <Route path="/staff" element={<Guard need="staff_member"><Staff /></Guard>} />
+          <Route path="/stats" element={<Guard need="staff_member"><Stats /></Guard>} />
+          <Route path="/payroll" element={<Guard need="staff_member"><Payroll /></Guard>} />
+          <Route path="/finance" element={<Guard need="finance"><Finance /></Guard>} />
+          <Route path="/access" element={<Guard need="roles"><Access /></Guard>} />
+          <Route path="/settings" element={<Guard need="settings"><Settings /></Guard>} />
+          <Route path="/order" element={<Guard need="client"><ClientOrder /></Guard>} />
+          <Route path="/my-orders" element={<Guard need="client"><MyOrders /></Guard>} />
           <Route path="/about" element={<About />} />
           <Route path="/prices" element={<Prices />} />
           <Route path="*" element={<Navigate to="/" replace />} />

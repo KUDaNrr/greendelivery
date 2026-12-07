@@ -13,7 +13,7 @@ export default function Payroll() {
   const { employees, byId, name } = useEmployees()
   const [period, setPeriod] = useState(currentPeriod())
   const { busy, error, run } = useAction()
-  const manager = can('manager')
+  const manager = can('payroll')
   if (!me) return null
 
   if (!manager) {

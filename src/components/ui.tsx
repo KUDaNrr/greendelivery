@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { useTable } from '../lib/store'
-import type { Employee } from '../lib/types'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -58,7 +57,7 @@ export function ErrorBox({ error }: { error: string }) {
   return error ? <div className="error">{error}</div> : null
 }
 
-export function Avatar({ e, lg }: { e?: Pick<Employee, 'avatar_url' | 'nickname'> | null; lg?: boolean }) {
+export function Avatar({ e, lg }: { e?: { avatar_url?: string; nickname: string } | null; lg?: boolean }) {
   const cls = 'avatar' + (lg ? ' lg' : '')
   if (e?.avatar_url) return <img className={cls} src={e.avatar_url} alt="" />
   return <span className={cls}>{e?.nickname?.[0] ?? '?'}</span>

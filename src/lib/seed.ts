@@ -1,29 +1,34 @@
 // Initial data, imported from the company's Google Sheet (tab "Штат").
 // Used for the SQL seed (scripts/gen-seed.mjs) and for demo mode.
-import type { BonusRule, CompanyInfo, Employee, Position, Service, Transaction } from './types'
+import type { BonusRule, CompanyInfo, Employee, Perm, Position, Service, Transaction } from './types'
 
 const P = (id: number) => `00000000-0000-4000-8000-${String(id).padStart(12, '0')}`
 const E = (id: number) => `00000000-0000-4000-9000-${String(id).padStart(12, '0')}`
 const S = (id: number) => `00000000-0000-4000-a000-${String(id).padStart(12, '0')}`
 const B = (id: number) => `00000000-0000-4000-b000-${String(id).padStart(12, '0')}`
 
-export const seedPositions: Position[] = [
-  { id: P(1), name: 'Владелец', salary: 200000, access: 'leader', sort: 1 },
-  { id: P(2), name: 'Директор', salary: 200000, access: 'leader', sort: 2 },
-  { id: P(3), name: 'Заместитель директора', salary: 200000, access: 'manager', sort: 3 },
-  { id: P(4), name: 'Главный менеджер', salary: 200000, access: 'manager', sort: 4 },
-  { id: P(5), name: 'Начальник отдела кадров', salary: 250000, access: 'manager', sort: 5 },
-  { id: P(6), name: 'Сотрудник отдела кадров', salary: 200000, access: 'employee', sort: 6 },
-  { id: P(7), name: 'Главный бухгалтер', salary: 250000, access: 'manager', sort: 7 },
-  { id: P(8), name: 'Бухгалтер', salary: 175000, access: 'employee', sort: 8 },
-  { id: P(9), name: 'Начальник автоколонны', salary: 250000, access: 'manager', sort: 9 },
-  { id: P(10), name: 'Старший водитель', salary: 200000, access: 'employee', sort: 10 },
-  { id: P(11), name: 'Старший механик', salary: 200000, access: 'employee', sort: 11 },
-  { id: P(12), name: 'Водитель', salary: 175000, access: 'employee', sort: 12 },
-  { id: P(13), name: 'Механик', salary: 150000, access: 'employee', sort: 13 },
-  { id: P(14), name: 'Грузчик', salary: 150000, access: 'employee', sort: 14 },
-  { id: P(15), name: 'Стажёр', salary: 100000, access: 'employee', sort: 15 },
+const ALL: Perm[] = ['staff', 'roles', 'prices', 'orders', 'waybills', 'finance', 'payroll', 'attendance', 'company', 'settings']
+type PosRow = [name: string, salary: number, access: Position['access'], perms: Perm[]]
+const posRows: PosRow[] = [
+  ['Владелец', 200000, 'leader', ALL],
+  ['Директор', 200000, 'leader', ALL],
+  ['Заместитель директора', 200000, 'manager', ['staff', 'prices', 'orders', 'waybills', 'finance', 'payroll', 'attendance', 'company']],
+  ['Главный менеджер', 200000, 'manager', ['prices', 'orders', 'waybills']],
+  ['Начальник отдела кадров', 250000, 'manager', ['staff', 'attendance']],
+  ['Сотрудник отдела кадров', 200000, 'employee', ['staff']],
+  ['Главный бухгалтер', 250000, 'manager', ['finance', 'payroll']],
+  ['Бухгалтер', 175000, 'employee', ['finance']],
+  ['Начальник автоколонны', 250000, 'manager', ['staff', 'prices', 'orders', 'waybills', 'attendance']],
+  ['Старший водитель', 200000, 'employee', ['orders']],
+  ['Старший механик', 200000, 'employee', []],
+  ['Водитель', 175000, 'employee', []],
+  ['Механик', 150000, 'employee', []],
+  ['Грузчик', 150000, 'employee', []],
+  ['Стажёр', 100000, 'employee', []],
 ]
+export const seedPositions: Position[] = posRows.map(([name, salary, access, permissions], i) => ({
+  id: P(i + 1), name, salary, access, sort: i + 1, permissions,
+}))
 const pos = (name: string) => seedPositions.find(p => p.name === name)!.id
 
 type Row = [nick: string, fio: string, position: string, vk: string]
@@ -57,6 +62,7 @@ export const seedEmployees: Employee[] = rows.map(([nick, fio, position, vk], i)
     status: 'active',
     hired_at: '2026-10-01',
     note: isUrl ? '' : `ВК: ${vk}`,
+    is_admin: false,
     created_at: '2026-10-01T00:00:00Z',
   }
 })

@@ -39,7 +39,7 @@ export default function About() {
           <h1>{c.name}</h1>
           <div className="sub">{c.slogan}</div>
         </div>
-        {can('leader') && <button onClick={() => setEdit(true)}>Изменить</button>}
+        {can('company') && <button onClick={() => setEdit(true)}>Изменить</button>}
         </div>
       </div>
       <div className="grid g2">
