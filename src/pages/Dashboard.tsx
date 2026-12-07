@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useTable } from '../lib/store'
 import { actionTitle, bonusesFor, endShift, payrollTotal, startShift } from '../lib/actions'
-import { driversOf, currentPeriod, fmtDateTime, localDay, money, periodOf, periodTitle, shiftHours, statusTitle } from '../lib/calc'
+import { driversOf, currentPeriod, currentWeek, fmtDateTime, localDay, money, periodOf, periodTitle, shiftHours, statusTitle } from '../lib/calc'
 import { Avatar, ErrorBox, Stat, useAction, useEmployees } from '../components/ui'
 import HonorBoard from '../components/HonorBoard'
 
@@ -23,8 +23,9 @@ export default function Dashboard() {
   const hours = myShifts.filter(s => periodOf(localDay(s.started_at)) === period).reduce((a, s) => a + shiftHours(s), 0)
   const myWaybills = waybills.filter(w => driversOf(w).includes(me.id))
   const doneThisMonth = myWaybills.filter(w => w.status === 'approved' && w.approved_at && periodOf(localDay(w.approved_at)) === period)
-  const bonus = bonusesFor(period, waybills).get(me.id) ?? 0
-  const myPay = payrolls.find(p => p.employee_id === me.id && p.period === period)
+  const week = currentWeek()
+  const bonus = bonusesFor(week, waybills).get(me.id) ?? 0
+  const myPay = payrolls.find(p => p.employee_id === me.id && p.period === week)
   const active = myWaybills.filter(w => w.status === 'planned' || w.status === 'in_progress')
 
   const pendingPeople = can('staff') ? employees.filter(e => e.link_status === 'pending' || e.status === 'pending') : []
@@ -64,8 +65,8 @@ export default function Dashboard() {
       <div className="grid g4">
         <Stat icon="🚚" tone="blue" label={`Рейсов за ${periodTitle(period).toLowerCase()}`} value={doneThisMonth.length} />
         <Stat icon="⏱️" tone="violet" label="Часов на смене" value={hours.toFixed(1)} />
-        <Stat icon="⭐" tone="pos" label="Премия за месяц" value={money(bonus)} />
-        <Stat icon="💵" tone="yellow" label="К выплате" value={myPay ? money(payrollTotal(myPay)) : money((position?.salary ?? 0) + bonus)} />
+        <Stat icon="⭐" tone="pos" label="Премия за неделю" value={money(bonus)} />
+        <Stat icon="💵" tone="yellow" label="К выплате за неделю" value={myPay ? money(payrollTotal(myPay)) : money((position?.salary ?? 0) + bonus)} />
         <Stat icon="⚠️" tone={me.warnings ? 'neg' : 'blue'} label="Выговоры" value={`${me.warnings}/3`} />
       </div>
 

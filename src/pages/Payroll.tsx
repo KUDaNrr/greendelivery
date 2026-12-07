@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { db, useTable } from '../lib/store'
 import { bonusesFor, generatePayroll, payPayroll, payrollTotal } from '../lib/actions'
-import { currentPeriod, fmtDateTime, money, periodTitle } from '../lib/calc'
+import { currentWeek, fmtDateTime, money, periodTitle } from '../lib/calc'
 import type { Payroll } from '../lib/types'
-import { ErrorBox, PeriodPicker, Stat, lastPeriods, useAction, useEmployees } from '../components/ui'
+import { ErrorBox, PeriodPicker, Stat, lastWeeks, useAction, useEmployees } from '../components/ui'
 
 export default function Payroll() {
   const { me, can, position } = useAuth()
@@ -12,7 +12,7 @@ export default function Payroll() {
   const { rows: positions } = useTable('positions')
   const { rows: waybills } = useTable('waybills')
   const { employees, byId, name } = useEmployees()
-  const [period, setPeriod] = useState(currentPeriod())
+  const [period, setPeriod] = useState(currentWeek())
   const { busy, error, run } = useAction()
   const [payout, setPayout] = useState(false)
   const manager = can('payroll')
@@ -20,18 +20,18 @@ export default function Payroll() {
 
   if (!manager) {
     const mine = payrolls.filter(p => p.employee_id === me.id).sort((a, b) => b.period.localeCompare(a.period))
-    const bonus = bonusesFor(currentPeriod(), waybills).get(me.id) ?? 0
+    const bonus = bonusesFor(currentWeek(), waybills).get(me.id) ?? 0
     return (
       <div className="stack" style={{ gap: 16 }}>
         <h1>Моя зарплата</h1>
         <div className="grid g4">
           <Stat icon="💼" tone="blue" label="Оклад" value={money(position?.salary ?? 0)} />
-          <Stat icon="⭐" label="Премии в этом месяце" value={money(bonus)} tone="pos" />
+          <Stat icon="⭐" label="Премии за эту неделю" value={money(bonus)} tone="pos" />
           <Stat icon="💵" tone="yellow" label="Ожидается" value={money((position?.salary ?? 0) + bonus)} />
         </div>
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table>
-            <thead><tr><th>Месяц</th><th>Оклад</th><th>Премии</th><th>Штраф</th><th>Итого</th><th>Статус</th></tr></thead>
+            <thead><tr><th>Период</th><th>Оклад</th><th>Премии</th><th>Штраф</th><th>Итого</th><th>Статус</th></tr></thead>
             <tbody>
               {mine.map(p => (
                 <tr key={p.id}>
@@ -58,7 +58,7 @@ export default function Payroll() {
       <div className="page-head">
         <h1>Зарплатная ведомость</h1>
         <div className="row">
-          <PeriodPicker value={period} onChange={setPeriod} periods={lastPeriods()} />
+          <PeriodPicker value={period} onChange={setPeriod} periods={Array.from(new Set([...lastWeeks(), ...payrolls.map(p => p.period)])).sort().reverse()} />
           <button disabled={busy} onClick={() => run(() => generatePayroll(period, employees, positions, waybills, payrolls))}>
             {rows.length ? '↻ Пересчитать' : 'Сформировать ведомость'}
           </button>
@@ -67,7 +67,7 @@ export default function Payroll() {
           )}
         </div>
       </div>
-      <div className="muted small">Оклад берётся по должности, премии начисляются автоматически за подтверждённые путевые листы за месяц. При выдаче сумма списывается в финансы как расход «Зарплата».</div>
+      <div className="muted small">Оклад берётся по должности, премии начисляются автоматически за подтверждённые путевые листы за неделю (пн–вс). Зарплата выдаётся раз в неделю. При выдаче сумма списывается в финансы как расход «Зарплата».</div>
       <ErrorBox error={error} />
       {payout && unpaid.length > 0 && (
         <PayoutPanel rows={unpaid} name={name} busy={busy}
@@ -106,7 +106,7 @@ export default function Payroll() {
             })}
           </tbody>
         </table>
-        {rows.length === 0 && <div className="empty">Ведомость за этот месяц ещё не сформирована</div>}
+        {rows.length === 0 && <div className="empty">Ведомость за эту неделю ещё не сформирована</div>}
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTable } from '../lib/store'
+import { currentWeek, periodTitle } from '../lib/calc'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   // Portal: a parent card with backdrop-filter would otherwise trap the fixed overlay inside it
@@ -88,9 +89,17 @@ export function EmployeeSelect({ value, onChange, allowEmpty = true }: { value: 
 export function PeriodPicker({ value, onChange, periods }: { value: string; onChange: (p: string) => void; periods: string[] }) {
   return (
     <select value={value} onChange={e => onChange(e.target.value)} style={{ width: 'auto' }}>
-      {periods.map(p => <option key={p} value={p}>{p}</option>)}
+      {periods.map(p => <option key={p} value={p}>{p.length === 10 ? periodTitle(p) : p}</option>)}
     </select>
   )
+}
+
+/** Last n weeks (their Mondays), newest first: weekly payroll */
+export function lastWeeks(n = 12) {
+  const out: string[] = []
+  const d = new Date(currentWeek() + 'T12:00:00')
+  for (let i = 0; i < n; i++) { out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); d.setDate(d.getDate() - 7) }
+  return out
 }
 
 /** Last n months as YYYY-MM, newest first */

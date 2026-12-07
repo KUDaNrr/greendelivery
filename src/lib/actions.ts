@@ -1,6 +1,6 @@
 // Business operations shared by the screens.
 import { db } from './store'
-import { driversOf, localDay, periodOf, periodTitle, today, waybillBonus } from './calc'
+import { driversOf, localDay, periodKey, periodTitle, today, waybillBonus } from './calc'
 import type { BonusRule, Employee, OrderStatus, Payroll, Position, Waybill } from './types'
 
 export async function log(actor: Employee | null, action: string, details = '', employeeId?: string | null) {
@@ -41,7 +41,7 @@ export function bonusesFor(period: string, waybills: Waybill[]) {
   const m = new Map<string, number>()
   for (const w of waybills) {
     if (w.status !== 'approved' || !w.approved_at) continue
-    if (periodOf(localDay(w.approved_at)) !== period) continue
+    if (periodKey(localDay(w.approved_at), period) !== period) continue
     for (const d of driversOf(w)) m.set(d, (m.get(d) ?? 0) + w.bonus)
   }
   return m
