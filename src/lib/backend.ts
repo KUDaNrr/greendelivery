@@ -69,7 +69,7 @@ function freshDemo(): DemoDb {
     company_info: [structuredClone(seedCompany)],
     services: structuredClone(seedServices),
     bonus_rules: structuredClone(seedBonusRules),
-    waybills: [], transactions: structuredClone(seedTransactions), payrolls: [], shifts: [], absences: [], activity_log: [], clients: [], orders: [], reviews: [],
+    waybills: [], transactions: structuredClone(seedTransactions), payrolls: [], shifts: [], absences: [], activity_log: [], clients: [], orders: [], reviews: [], game_online: [],
     vehicle_types: structuredClone(seedVehicleTypes), vehicle_models: structuredClone(seedVehicleModels), fleet: [],
     seq: 0,
   }

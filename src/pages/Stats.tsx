@@ -4,6 +4,7 @@ import { db, useTable } from '../lib/store'
 import { actionTitle, log } from '../lib/actions'
 import { driversOf, currentPeriod, fmtDate, fmtDateTime, localDay, money, periodOf, shiftHours, today } from '../lib/calc'
 import type { Absence } from '../lib/types'
+import GameOnline from './GameOnline'
 import { EmployeeSelect, ErrorBox, Field, Modal, PeriodPicker, lastPeriods, useAction, useEmployees } from '../components/ui'
 
 const absenceTitle: Record<Absence['kind'], string> = { excused: 'Уважительная', unexcused: 'Прогул', vacation: 'Отпуск' }
@@ -11,7 +12,7 @@ const absenceTitle: Record<Absence['kind'], string> = { excused: 'Уважите
 export default function Stats() {
   const { can } = useAuth()
   const [period, setPeriod] = useState(currentPeriod())
-  const [tab, setTab] = useState<'people' | 'absences' | 'log'>('people')
+  const [tab, setTab] = useState<'people' | 'online' | 'absences' | 'log'>('people')
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="page-head">
@@ -20,10 +21,12 @@ export default function Stats() {
       </div>
       <div className="tabs">
         <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>По сотрудникам</button>
+        <button className={tab === 'online' ? 'on' : ''} onClick={() => setTab('online')}>🎮 Онлайн в игре</button>
         <button className={tab === 'absences' ? 'on' : ''} onClick={() => setTab('absences')}>Отсутствия</button>
         <button className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>Журнал действий</button>
       </div>
       {tab === 'people' && <People period={period} />}
+      {tab === 'online' && <GameOnline />}
       {tab === 'absences' && <Absences period={period} canEdit={can('attendance')} />}
       {tab === 'log' && <Log period={period} />}
     </div>
