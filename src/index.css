@@ -323,3 +323,9 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--green); }
 .disclaimer { margin-top: 28px; padding: 12px 16px; border-radius: 12px; border: 1px dashed var(--line); color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
 .disclaimer.compact { margin-top: 0; padding: 10px 12px; font-size: 11px; }
 .guest-btn { justify-content: center; width: 100%; border-style: dashed; }
+
+/* Salary payout helper */
+.payout { border-color: rgba(46, 232, 138, .35); }
+.payout-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.18); border: 1px solid var(--line); flex-wrap: wrap; }
+.payout-row.next { border-color: var(--line-hi); box-shadow: var(--glow); }
+.mono { font-family: ui-monospace, 'Roboto Mono', monospace; }
