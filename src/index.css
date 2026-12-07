@@ -318,3 +318,8 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--green); }
 .btn.small { padding: 6px 12px; font-size: 12px; }
 .app-dl { display: inline-flex; align-items: center; gap: 12px; align-self: flex-start; text-decoration: none; }
 .app-dl small { font-weight: 500; opacity: .75; }
+
+/* Game disclaimer and guest entry */
+.disclaimer { margin-top: 28px; padding: 12px 16px; border-radius: 12px; border: 1px dashed var(--line); color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
+.disclaimer.compact { margin-top: 0; padding: 10px 12px; font-size: 11px; }
+.guest-btn { justify-content: center; width: 100%; border-style: dashed; }

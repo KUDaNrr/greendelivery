@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './lib/auth'
 import { backend, resetDemo } from './lib/backend'
 import { useTable } from './lib/store'
 import { Avatar } from './components/ui'
+import { Disclaimer, isGuest, setGuest } from './components/Disclaimer'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Staff from './pages/Staff'
@@ -68,7 +69,8 @@ function Shell() {
   const isPublic = ['/about', '/prices'].includes(loc.pathname)
 
   if (!auth.ready) return <div className="center-page muted">Загрузка…</div>
-  if (!auth.isStaff && !auth.client && !isPublic) return <Login />
+  const guest = !auth.isStaff && !auth.client && isGuest()
+  if (!auth.isStaff && !auth.client && !isPublic) return guest ? <Navigate to="/about" replace /> : <Login />
   if (auth.client && loc.pathname === '/') return <Navigate to="/order" replace />
 
   const name = company[0]?.name ?? 'GreenDelivery'
@@ -105,7 +107,10 @@ function Shell() {
               </div>
             </div>
           ) : (
-            <NavLink to="/">Войти</NavLink>
+            <div className="stack" style={{ gap: 6 }}>
+              {guest && <div className="row nowrap"><span className="avatar">👀</span><div><b>Гость</b><div className="muted small">Просмотр без входа</div></div></div>}
+              <div className="row"><button className="primary small" onClick={() => { setGuest(false); location.hash = '#/' }}>Войти</button></div>
+            </div>
           )}
           {backend.mode === 'demo' && <div className="muted small" style={{ marginTop: 8 }}>Демо-режим: данные хранятся только в этом браузере.</div>}
         </div>
@@ -130,6 +135,7 @@ function Shell() {
           <Route path="/prices" element={<Prices />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <Disclaimer />
       </main>
     </div>
   )
