@@ -6,6 +6,7 @@ import { fmtDate, money, today } from '../lib/calc'
 import type { Employee } from '../lib/types'
 import { Avatar, ErrorBox, Field, Modal, useAction } from '../components/ui'
 import { useDriverRatings } from '../components/HonorBoard'
+import Promotions from '../components/Promotions'
 
 const vkLink = (e: Employee) => e.vk_url || (e.vk_id ? `https://vk.com/id${e.vk_id}` : '')
 
@@ -49,6 +50,8 @@ export default function Staff() {
         {manager && <button className="primary" onClick={() => setEdit({ status: 'active', warnings: 0, hired_at: today() })}>+ Добавить</button>}
       </div>
       <ErrorBox error={error} />
+
+      {(manager || canRoles) && <Promotions />}
 
       {manager && pending.length > 0 && (
         <div className="card">

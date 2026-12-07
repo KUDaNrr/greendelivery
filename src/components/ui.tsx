@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useTable } from '../lib/store'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  return (
+  // Portal: a parent card with backdrop-filter would otherwise trap the fixed overlay inside it
+  return createPortal(
     <div className="modal-bg" onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <div className="modal">
         <div className="row between" style={{ marginBottom: 14 }}>
@@ -11,7 +13,8 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
