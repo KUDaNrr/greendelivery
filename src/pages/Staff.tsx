@@ -7,6 +7,7 @@ import type { Employee } from '../lib/types'
 import { Avatar, ErrorBox, Field, Modal, useAction } from '../components/ui'
 import { useDriverRatings } from '../components/HonorBoard'
 import Promotions from '../components/Promotions'
+import { ResetPassword } from '../components/Passwords'
 
 const vkLink = (e: Employee) => e.vk_url || (e.vk_id ? `https://vk.com/id${e.vk_id}` : '')
 
@@ -181,6 +182,9 @@ function EmployeeModal({ value, onClose }: { value: Partial<Employee>; onClose: 
         </Field>
         <Field label="Заметка" wide><textarea rows={2} value={e.note ?? ''} onChange={x => set({ note: x.target.value })} /></Field>
       </div>
+      {!isNew && value.user_id && !self && (can('roles') || me?.is_admin) && (!value.is_admin || me?.is_admin) && (
+        <div className="mt"><ResetPassword employee={value} /></div>
+      )}
       {!isNew && value.link_status === 'linked' && (
         <div className="row mt">
           <span className="muted small">Аккаунт ВК привязан.</span>

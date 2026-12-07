@@ -23,6 +23,7 @@ import ForStaff from './pages/ForStaff'
 import Reviews from './pages/Reviews'
 import { ClientOrder, MyOrders } from './pages/ClientOrders'
 import type { Perm } from './lib/types'
+import { ChangePasswordButton } from './components/Passwords'
 
 type Need = 'public' | 'staff_member' | 'client' | Perm
 type NavItem = { to: string; title: string; icon: string; need: Need | Need[]; section?: string }
@@ -106,6 +107,7 @@ function Shell() {
               <div className="row"><Avatar e={auth.me} /><div><b>{auth.me.nickname}</b><div className="muted small">{auth.position?.name ?? 'Сотрудник'}{auth.me.is_admin ? ' · админ' : ''}</div></div></div>
               <div className="row">
                 <button className="ghost small" onClick={auth.logout}>Выйти</button>
+                {backend.mode === 'supabase' && <ChangePasswordButton />}
                 {backend.mode === 'demo' && <button className="ghost small" onClick={resetDemo} title="Вернуть демо-данные к исходным">Сбросить демо</button>}
               </div>
             </div>

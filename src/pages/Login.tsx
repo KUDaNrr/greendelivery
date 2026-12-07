@@ -74,6 +74,7 @@ function VkLogin() {
         <Field label="Ссылка на ВК (необязательно)"><input value={vk} onChange={e => setVk(e.target.value)} placeholder="https://vk.com/..." /></Field>
         <div className="muted small">Не используйте пароль от игры. Если ваш ник уже есть в штате, руководство подтвердит, что это вы.</div>
       </>}
+      {mode === 'login' && <div className="muted small">Забыли пароль? Напишите директору: он задаст вам новый в разделе «Штат».</div>}
       <ErrorBox error={error} />
       <button className="primary" disabled={busy} style={{ justifyContent: 'center' }}>{mode === 'login' ? 'Войти' : 'Зарегистрироваться'}</button>
       {vkEnabled && <button type="button" className="vk" style={{ justifyContent: 'center' }} onClick={loginVk}>Войти через ВКонтакте</button>}
