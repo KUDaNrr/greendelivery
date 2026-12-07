@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { money } from '../lib/calc'
 import type { BonusRule } from '../lib/types'
 import { ErrorBox, Field, useAction } from '../components/ui'
+import VkNotifySettings from '../components/VkNotifySettings'
 
 const ruleKind: Record<BonusRule['kind'], string> = {
   per_waybill: '₽ за каждый рейс', per_km: '₽ за километр', percent_of_price: '% от стоимости заказа',
@@ -73,6 +74,8 @@ export default function Settings() {
           <div className="muted small mt">Сейчас вся карта по ширине ≈ {Math.round(3072 * (c.settings.km_per_px ?? 0.01))} км. Расстояние в путевых листах считается по этому масштабу.</div>
         </div>
       )}
+
+      <VkNotifySettings />
     </div>
   )
 }
