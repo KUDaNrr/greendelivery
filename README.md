@@ -49,7 +49,7 @@ npm run dev          # http://localhost:5173, демо-режим
    `supabase/migrations/0001_init.sql` и `0002_seed.sql` (штат, должности, оклады и октябрьские
    операции из гугл-таблицы). Из Project Settings → API возьмите URL и `anon` ключ.
 2. **VK ID.** На id.vk.com/about/business создайте приложение типа «Веб», укажите доверенный
-   redirect URL — адрес сайта (например `https://kudanrr.github.io/greendelivery/`) и
+   redirect URL — адрес сайта (`https://greendelivery-gtrp.com/`) и
    `http://localhost:5173/` для разработки. Возьмите ID приложения.
 3. **Функция входа.** Установите Supabase CLI и выполните:
    ```bash
@@ -77,3 +77,10 @@ npm run dev          # http://localhost:5173, демо-режим
 
 Начальный штат и прайс лежат в `src/lib/seed.ts`. После правки выполните `npm run seed`,
 чтобы пересобрать `supabase/migrations/0002_seed.sql`.
+
+## Домен
+
+Сайт работает на https://greendelivery-gtrp.com/ (GitHub Pages, Settings → Pages → Custom domain).
+DNS у регистратора: четыре A-записи для `@` на 185.199.108.153, 185.199.109.153, 185.199.110.153,
+185.199.111.153 и CNAME `www` → `kudanrr.github.io`. Старый адрес kudanrr.github.io/greendelivery
+сам перенаправляет на домен.

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "GreenDelivery",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "ru.greendelivery.app",
   "build": {
     "frontendDist": "../dist",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "title": "GreenDelivery",
-        "url": "https://kudanrr.github.io/greendelivery/",
+        "url": "https://greendelivery-gtrp.com/",
         "width": 1280,
         "height": 820,
         "minWidth": 900,
