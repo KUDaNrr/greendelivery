@@ -1,0 +1,109 @@
+import { Link } from 'react-router-dom'
+import { useAuth } from '../lib/auth'
+import { useTable } from '../lib/store'
+import { actionTitle, bonusesFor, endShift, payrollTotal, startShift } from '../lib/actions'
+import { currentPeriod, fmtDateTime, localDay, money, periodOf, periodTitle, shiftHours, statusTitle } from '../lib/calc'
+import { ErrorBox, Stat, useAction, useEmployees } from '../components/ui'
+
+export default function Dashboard() {
+  const { me, can, position } = useAuth()
+  const { rows: shifts } = useTable('shifts')
+  const { rows: waybills } = useTable('waybills')
+  const { rows: payrolls } = useTable('payrolls')
+  const { rows: log } = useTable('activity_log')
+  const { employees, name } = useEmployees()
+  const { busy, error, run } = useAction()
+  if (!me) return null
+
+  const period = currentPeriod()
+  const myShifts = shifts.filter(s => s.employee_id === me.id)
+  const open = myShifts.find(s => !s.ended_at)
+  const hours = myShifts.filter(s => periodOf(localDay(s.started_at)) === period).reduce((a, s) => a + shiftHours(s), 0)
+  const myWaybills = waybills.filter(w => w.driver_id === me.id)
+  const doneThisMonth = myWaybills.filter(w => w.status === 'approved' && w.approved_at && periodOf(localDay(w.approved_at)) === period)
+  const bonus = bonusesFor(period, waybills).get(me.id) ?? 0
+  const myPay = payrolls.find(p => p.employee_id === me.id && p.period === period)
+  const active = myWaybills.filter(w => w.status === 'planned' || w.status === 'in_progress')
+
+  const pendingPeople = employees.filter(e => e.link_status === 'pending' || e.status === 'pending')
+  const toApprove = waybills.filter(w => w.status === 'done')
+  const onShift = shifts.filter(s => !s.ended_at)
+
+  return (
+    <div className="stack" style={{ gap: 16 }}>
+      <div className="row between">
+        <h1 style={{ margin: 0 }}>Привет, {me.nickname}!</h1>
+        <div className="row">
+          {open
+            ? <><span className="badge green">На смене с {fmtDateTime(open.started_at)}</span>
+                <button disabled={busy} onClick={() => run(() => endShift(me, open.id))}>Закончить смену</button></>
+            : <button className="primary" disabled={busy} onClick={() => run(() => startShift(me))}>Начать смену</button>}
+        </div>
+      </div>
+      <ErrorBox error={error} />
+
+      <div className="grid g4">
+        <Stat label="Должность" value={<span style={{ fontSize: 17 }}>{position?.name ?? '—'}</span>} />
+        <Stat label={`Рейсы · ${periodTitle(period)}`} value={doneThisMonth.length} />
+        <Stat label="Часов на смене" value={hours.toFixed(1)} />
+        <Stat label="Премия за месяц" value={money(bonus)} tone="pos" />
+        <Stat label="Выговоры" value={`${me.warnings}/3`} tone={me.warnings ? 'neg' : undefined} />
+        <Stat label="К выплате" value={myPay ? money(payrollTotal(myPay)) : money((position?.salary ?? 0) + bonus)} />
+      </div>
+
+      {can('manager') && (pendingPeople.length > 0 || toApprove.length > 0) && (
+        <div className="card">
+          <h2>Ждут решения</h2>
+          <div className="stack">
+            {pendingPeople.map(e => (
+              <div key={e.id} className="row between">
+                <span>👤 Заявка сотрудника <b>{e.nickname}</b> {e.status === 'active' ? '(привязка аккаунта)' : '(новый)'}</span>
+                <Link to="/staff">Открыть</Link>
+              </div>
+            ))}
+            {toApprove.map(w => (
+              <div key={w.id} className="row between">
+                <span>🗺️ Путевой лист №{w.number} ({name(w.driver_id)}) выполнен, нужно подтвердить</span>
+                <Link to={`/waybills/${w.id}`}>Открыть</Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid g2">
+        <div className="card">
+          <div className="row between"><h2>Мои рейсы</h2><Link to="/waybills/new">+ Новый путевой лист</Link></div>
+          {active.length === 0 ? <div className="empty">Активных рейсов нет</div> : (
+            <table><tbody>
+              {active.map(w => (
+                <tr key={w.id}>
+                  <td><Link to={`/waybills/${w.id}`}>№{w.number}</Link></td>
+                  <td>{w.from_label || '?'} → {w.to_label || '?'}</td>
+                  <td><span className="badge blue">{statusTitle[w.status]}</span></td>
+                </tr>
+              ))}
+            </tbody></table>
+          )}
+        </div>
+        <div className="card">
+          <h2>Сейчас на смене ({onShift.length})</h2>
+          {onShift.length === 0 ? <div className="empty">Никого нет</div> : (
+            <div className="row">{onShift.map(s => <span key={s.id} className="badge green">{name(s.employee_id)}</span>)}</div>
+          )}
+          <h2 className="mt">Последние события</h2>
+          <div className="stack small" style={{ gap: 6 }}>
+            {[...log].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12).map(l => (
+              <div key={l.id}>
+                <span className="muted">{fmtDateTime(l.at)}</span> <b>{name(l.actor_id)}</b> {actionTitle[l.action] ?? l.action}
+                {l.employee_id && l.employee_id !== l.actor_id ? <> → {name(l.employee_id)}</> : null}
+                {l.details ? <span className="muted"> ({l.details})</span> : null}
+              </div>
+            ))}
+            {log.length === 0 && <div className="muted">Пока пусто</div>}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
