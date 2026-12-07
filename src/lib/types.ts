@@ -123,7 +123,7 @@ export interface CompanyInfo {
   slogan: string
   about: string
   links: LinkItem[]
-  settings: { km_per_px?: number; currency?: string; staff_rules?: string; show_app?: boolean }
+  settings: { km_per_px?: number; currency?: string; staff_rules?: string; show_app?: boolean; promotions?: unknown }
   updated_at: string
 }
 
