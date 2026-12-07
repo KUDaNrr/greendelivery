@@ -4,6 +4,7 @@ import { db, useTable } from '../lib/store'
 import { log } from '../lib/actions'
 import { currentPeriod, fmtDate, money, periodOf, periodTitle, today } from '../lib/calc'
 import type { Transaction } from '../lib/types'
+import MonthReportButton from '../components/MonthReport'
 import { EmployeeSelect, ErrorBox, Field, Modal, PeriodPicker, Stat, lastPeriods, useAction, useEmployees } from '../components/ui'
 
 const CATEGORIES = {
@@ -50,6 +51,7 @@ export default function Finance() {
         <h1>Финансы</h1>
         <div className="row">
           <PeriodPicker value={period} onChange={setPeriod} periods={periods} />
+          <MonthReportButton period={period} />
           <button className="primary" onClick={() => setForm({ kind: 'income', date: today(), category: 'Перевозка' })}>+ Операция</button>
         </div>
       </div>
