@@ -31,7 +31,7 @@ export default function Login() {
         <ErrorBox error={auth.error} />
         <button type="button" className="ghost guest-btn" onClick={() => { setGuest(true); nav('/about') }}>👀 Продолжить как гость</button>
         <div className="row" style={{ justifyContent: 'center' }}>
-          <Link to="/about">О компании</Link>·<Link to="/prices">Цены на услуги</Link>
+          <Link to="/about">О компании</Link>·<Link to="/prices">Цены на услуги</Link>·<Link to="/reviews">Отзывы</Link>
         </div>
         <Disclaimer compact />
       </div>

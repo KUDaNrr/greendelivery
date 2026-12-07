@@ -69,7 +69,7 @@ function freshDemo(): DemoDb {
     company_info: [structuredClone(seedCompany)],
     services: structuredClone(seedServices),
     bonus_rules: structuredClone(seedBonusRules),
-    waybills: [], transactions: structuredClone(seedTransactions), payrolls: [], shifts: [], absences: [], activity_log: [], clients: [], orders: [],
+    waybills: [], transactions: structuredClone(seedTransactions), payrolls: [], shifts: [], absences: [], activity_log: [], clients: [], orders: [], reviews: [],
     vehicle_types: structuredClone(seedVehicleTypes), vehicle_models: structuredClone(seedVehicleModels), fleet: [],
     seq: 0,
   }
@@ -83,9 +83,10 @@ class DemoBackend implements Backend {
 
   constructor() {
     const raw = localStorage.getItem(LS)
-    this.db = raw ? JSON.parse(raw) : freshDemo()
+    this.db = raw ? { ...freshDemo(), ...JSON.parse(raw) } : freshDemo()
     this.bc?.addEventListener('message', (e: MessageEvent<TableName>) => {
-      this.db = JSON.parse(localStorage.getItem(LS) || 'null') ?? freshDemo()
+      const r = localStorage.getItem(LS)
+      this.db = r ? { ...freshDemo(), ...JSON.parse(r) } : freshDemo()
       this.emit(e.data, false)
     })
   }

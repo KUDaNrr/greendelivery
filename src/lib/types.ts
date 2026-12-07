@@ -236,6 +236,19 @@ export interface ActivityEntry {
   details: string
 }
 
+export interface Review {
+  id: string
+  order_id: string | null
+  client_id: string | null
+  author_name: string
+  rating: number
+  text: string
+  driver_ids: string[]
+  driver_names: string[]
+  route: string
+  created_at: string
+}
+
 export interface Tables {
   positions: Position
   employees: Employee
@@ -253,11 +266,12 @@ export interface Tables {
   vehicle_types: VehicleType
   vehicle_models: VehicleModel
   fleet: FleetVehicle
+  reviews: Review
 }
 export type TableName = keyof Tables
 
 export const TABLES: TableName[] = [
   'positions', 'employees', 'company_info', 'services', 'bonus_rules', 'waybills',
   'transactions', 'payrolls', 'shifts', 'absences', 'activity_log', 'clients', 'orders',
-  'vehicle_types', 'vehicle_models', 'fleet',
+  'vehicle_types', 'vehicle_models', 'fleet', 'reviews',
 ]

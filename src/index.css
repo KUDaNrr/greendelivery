@@ -329,3 +329,16 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--green); }
 .payout-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.18); border: 1px solid var(--line); flex-wrap: wrap; }
 .payout-row.next { border-color: var(--line-hi); box-shadow: var(--glow); }
 .mono { font-family: ui-monospace, 'Roboto Mono', monospace; }
+
+/* Reviews */
+.stars { display: inline-flex; gap: 2px; line-height: 1; letter-spacing: 0; }
+.stars span { color: rgba(255,255,255,.18); transition: color .1s, transform .1s; }
+.stars span.on { color: var(--yellow); text-shadow: 0 0 10px rgba(255, 200, 87, .45); }
+.stars.edit span { cursor: pointer; }
+.stars.edit span:hover { transform: scale(1.15); }
+.review-avg { font-size: 54px; font-weight: 800; line-height: 1; background: linear-gradient(135deg, #ffd36e, #ffb347); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.review-bar { display: flex; align-items: center; gap: 10px; background: none; border: 1px solid transparent; padding: 4px 8px; border-radius: 10px; }
+.review-bar.on, .review-bar:hover { border-color: var(--line-hi); background: rgba(255, 200, 87, .06); }
+.review-bar .bar { flex: 1; height: 8px; border-radius: 99px; background: rgba(255,255,255,.06); overflow: hidden; }
+.review-bar .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb347, #ffd36e); border-radius: 99px; }
+.review-form { padding: 12px; border-radius: 12px; border: 1px dashed rgba(255, 200, 87, .4); background: rgba(255, 200, 87, .05); gap: 8px; }

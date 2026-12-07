@@ -147,7 +147,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginClient = useCallback(async (nickname: string, fullName: string, vkUrl: string) => {
     if (!nickname.trim()) throw new Error('Укажите ник')
     if (backend.mode === 'demo') {
-      const c = await db.insert('clients', { user_id: crypto.randomUUID(), nickname: nickname.trim(), full_name: fullName, vk_url: vkUrl })
+      const c = db.peek('clients').find(x => x.nickname.toLowerCase() === nickname.trim().toLowerCase())
+        ?? await db.insert('clients', { user_id: crypto.randomUUID(), nickname: nickname.trim(), full_name: fullName, vk_url: vkUrl })
       localStorage.removeItem(DEMO_KEY); setDemoId(null)
       localStorage.setItem(DEMO_CLIENT_KEY, c.id); setDemoClientId(c.id)
       return
