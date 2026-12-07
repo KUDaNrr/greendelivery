@@ -102,6 +102,7 @@ export const actionTitle: Record<string, string> = {
   employee_approved: 'принял сотрудника',
   employee_fired: 'уволил сотрудника',
   employee_deleted: 'удалил сотрудника',
+  review_deleted: 'удалил отзыв',
   warning: 'выдал выговор',
   warning_removed: 'снял выговор',
   absence: 'отметил отсутствие',

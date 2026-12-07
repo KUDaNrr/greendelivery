@@ -20,6 +20,7 @@ import Access from './pages/Access'
 import Orders from './pages/Orders'
 import Fleet from './pages/Fleet'
 import ForStaff from './pages/ForStaff'
+import Reviews from './pages/Reviews'
 import { ClientOrder, MyOrders } from './pages/ClientOrders'
 import type { Perm } from './lib/types'
 
@@ -39,11 +40,13 @@ const STAFF_NAV: NavItem[] = [
   { to: '/for-staff', title: 'Сотрудникам', icon: '📋', need: 'staff_member', section: 'Компания' },
   { to: '/about', title: 'О компании', icon: 'ℹ️', need: 'public' },
   { to: '/prices', title: 'Цены', icon: '🏷️', need: 'public' },
+  { to: '/reviews', title: 'Отзывы', icon: '⭐', need: 'public' },
 ]
 const CLIENT_NAV: NavItem[] = [
   { to: '/order', title: 'Оформить заказ', icon: '📝', need: 'client' },
   { to: '/my-orders', title: 'Мои заказы', icon: '📦', need: 'client' },
   { to: '/prices', title: 'Цены', icon: '🏷️', need: 'public' },
+  { to: '/reviews', title: 'Отзывы', icon: '⭐', need: 'public' },
   { to: '/about', title: 'О компании и связь', icon: 'ℹ️', need: 'public' },
 ]
 
@@ -66,7 +69,7 @@ function Shell() {
   const { rows: company } = useTable('company_info')
   const [open, setOpen] = useState(false)
   const loc = useLocation()
-  const isPublic = ['/about', '/prices'].includes(loc.pathname)
+  const isPublic = ['/about', '/prices', '/reviews'].includes(loc.pathname)
 
   if (!auth.ready) return <div className="center-page muted">Загрузка…</div>
   const guest = !auth.isStaff && !auth.client && isGuest()
@@ -133,6 +136,7 @@ function Shell() {
           <Route path="/for-staff" element={<Guard need="staff_member"><ForStaff /></Guard>} />
           <Route path="/about" element={<About />} />
           <Route path="/prices" element={<Prices />} />
+          <Route path="/reviews" element={<Reviews />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <Disclaimer />

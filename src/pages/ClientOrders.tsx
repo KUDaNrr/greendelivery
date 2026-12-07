@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { ReviewForm, Stars } from './Reviews'
 import { db, useTable } from '../lib/store'
 import { fmtDateTime, money, routeKm, servicePrice } from '../lib/calc'
 import { loadPlaces, placeName, type Place } from '../lib/wikimap'
@@ -185,6 +186,7 @@ export function MyOrders() {
   const { rows: orders } = useTable('orders')
   const { rows: services } = useTable('services')
   const { typeOf } = useVehicles()
+  const { rows: reviews } = useTable('reviews')
   const { busy, error, run } = useAction()
   if (!client) return null
   const mine = orders.filter(o => o.client_id === client.id).sort((a, b) => b.number - a.number)
@@ -218,6 +220,12 @@ export function MyOrders() {
                 <b className="pos">{money(o.estimate)}</b>
               </div>
               {o.staff_note && <div className="note small">💬 {o.staff_note}</div>}
+              {o.status === 'done' && (() => {
+                const r = reviews.find(x => x.order_id === o.id)
+                return r
+                  ? <div className="row small"><span className="muted">Ваш отзыв:</span><Stars value={r.rating} /><Link to="/reviews">все отзывы</Link></div>
+                  : <ReviewForm order={o} />
+              })()}
               {o.status === 'new' && <div><button className="danger" disabled={busy} onClick={() => run(() => db.update('orders', o.id, { status: 'cancelled' }))}>Отменить заказ</button></div>}
             </div>
           )
