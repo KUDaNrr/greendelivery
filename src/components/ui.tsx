@@ -57,8 +57,32 @@ export function useAction() {
   return { busy, error, run, setError }
 }
 
+/** Server and network errors come in English: show them in plain Russian (original text in the tooltip). */
+export function humanError(m: string): string {
+  if (!m || /[а-яё]/i.test(m)) return m
+  const rules: [RegExp, string][] = [
+    [/schema cache|could not find the function|function .* does not exist|relation .* does not exist|column .* does not exist/i, 'Эта функция ещё не включена на сервере. Сообщите руководству, скоро заработает.'],
+    [/failed to fetch|networkerror|load failed|network request failed|fetch failed/i, 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.'],
+    [/invalid login credentials/i, 'Неверный ник или пароль'],
+    [/already registered|already exists/i, 'Аккаунт с таким ником уже зарегистрирован'],
+    [/password should be at least/i, 'Пароль слишком короткий (минимум 6 символов)'],
+    [/should be different from the old/i, 'Новый пароль совпадает со старым'],
+    [/jwt expired|refresh token|not authenticated|auth session missing/i, 'Сессия истекла. Выйдите и войдите заново.'],
+    [/row-level security|permission denied|not allowed|unauthorized|forbidden/i, 'Недостаточно прав для этого действия.'],
+    [/duplicate key|unique constraint/i, 'Такая запись уже есть.'],
+    [/foreign key/i, 'Нельзя: с этой записью связаны другие данные.'],
+    [/check constraint|invalid input syntax|out of range/i, 'Неверный формат данных. Проверьте, что всё заполнено правильно.'],
+    [/rate limit|too many requests/i, 'Слишком много попыток. Подождите немного и попробуйте снова.'],
+    [/timeout|timed out/i, 'Сервер долго не отвечает. Попробуйте ещё раз.'],
+  ]
+  for (const [re, ru] of rules) if (re.test(m)) return ru
+  return 'Что-то пошло не так. Попробуйте ещё раз, а если не получится, сообщите руководству.'
+}
+
 export function ErrorBox({ error }: { error: string }) {
-  return error ? <div className="error">{error}</div> : null
+  if (!error) return null
+  const ru = humanError(error)
+  return <div className="error" title={ru !== error ? error : undefined}>{ru}</div>
 }
 
 export function Avatar({ e, lg }: { e?: { avatar_url?: string; nickname: string } | null; lg?: boolean }) {
