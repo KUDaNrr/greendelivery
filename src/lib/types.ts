@@ -9,13 +9,14 @@ export interface Position {
   permissions: Perm[]
 }
 
-export type Perm = 'staff' | 'roles' | 'prices' | 'orders' | 'waybills' | 'finance' | 'payroll' | 'attendance' | 'company' | 'settings'
+export type Perm = 'staff' | 'roles' | 'prices' | 'orders' | 'waybills' | 'fleet' | 'finance' | 'payroll' | 'attendance' | 'company' | 'settings'
 export const PERMS: { key: Perm; title: string; hint: string }[] = [
   { key: 'staff', title: 'Состав', hint: 'Добавлять и редактировать сотрудников, принимать заявки, выговоры, увольнения' },
   { key: 'roles', title: 'Должности и права', hint: 'Назначать должности, выдавать «админа», настраивать права должностей' },
   { key: 'prices', title: 'Цены', hint: 'Менять услуги и цены' },
   { key: 'orders', title: 'Заказы клиентов', hint: 'Принимать и отклонять заказы, делать из них путевые листы' },
   { key: 'waybills', title: 'Путевые листы', hint: 'Подтверждать рейсы и начислять премии, назначать водителей' },
+  { key: 'fleet', title: 'Автопарк', hint: 'Машины компании (номера, VIN), модели и типы транспорта, цены подачи' },
   { key: 'finance', title: 'Финансы', hint: 'Смотреть и вести доходы и расходы' },
   { key: 'payroll', title: 'Зарплаты', hint: 'Формировать ведомость и выдавать зарплату' },
   { key: 'attendance', title: 'Посещаемость', hint: 'Отмечать отсутствия, править смены' },
@@ -69,9 +70,50 @@ export interface Order {
   staff_note: string
   assigned_to: string | null
   waybill_id: string | null
+  stops: Point[]
+  route: Point[]
+  vehicle_type_id: string | null
+  vehicles: number
   created_at: string
   updated_at: string
 }
+
+export interface VehicleType {
+  id: string
+  name: string
+  icon: string
+  call_price: number
+  description: string
+  sort: number
+}
+
+export interface VehicleModel {
+  id: string
+  wiki_id: number | null
+  name: string
+  type_id: string | null
+  year: number | null
+  photo_url: string
+  max_speed: number | null
+  power: string
+  fuel: string
+  seats: number | null
+  price: number
+  sort: number
+}
+
+export interface FleetVehicle {
+  id: string
+  model_id: string | null
+  plate: string
+  vin: string
+  status: 'active' | 'repair' | 'inactive'
+  note: string
+  created_at: string
+}
+
+/** One driver of a waybill with the vehicle they drive */
+export interface CrewMember { driver_id: string | null; vehicle_id: string | null; type_id: string | null }
 
 export interface LinkItem { title: string; url: string }
 
@@ -122,12 +164,15 @@ export interface Waybill {
   from_label: string
   to_label: string
   route: Point[]
+  stops: Point[]
   distance_km: number
   weight_t: number
   modifiers: string[]
   price: number
+  call_total: number
   vehicle: string
   driver_id: string | null
+  crew: CrewMember[]
   status: WaybillStatus
   bonus: number
   notes: string
@@ -205,10 +250,14 @@ export interface Tables {
   activity_log: ActivityEntry
   clients: Client
   orders: Order
+  vehicle_types: VehicleType
+  vehicle_models: VehicleModel
+  fleet: FleetVehicle
 }
 export type TableName = keyof Tables
 
 export const TABLES: TableName[] = [
   'positions', 'employees', 'company_info', 'services', 'bonus_rules', 'waybills',
   'transactions', 'payrolls', 'shifts', 'absences', 'activity_log', 'clients', 'orders',
+  'vehicle_types', 'vehicle_models', 'fleet',
 ]

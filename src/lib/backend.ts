@@ -2,7 +2,7 @@
 // Both expose the same tiny API; all screens go through the store in store.ts.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { TableName, Tables } from './types'
-import { seedBonusRules, seedCompany, seedEmployees, seedPositions, seedServices, seedTransactions } from './seed'
+import { seedBonusRules, seedCompany, seedEmployees, seedPositions, seedServices, seedTransactions, seedVehicleModels, seedVehicleTypes } from './seed'
 
 export type Row<T extends TableName> = Tables[T]
 type Change = () => void
@@ -59,7 +59,7 @@ class SupabaseBackend implements Backend {
 }
 
 // ── Demo mode: data lives in this browser; tabs stay in sync via BroadcastChannel ──
-const LS = 'gd-demo-v2'
+const LS = 'gd-demo-v3'
 type DemoDb = { [K in TableName]: Row<K>[] } & { seq: number }
 
 function freshDemo(): DemoDb {
@@ -70,6 +70,7 @@ function freshDemo(): DemoDb {
     services: structuredClone(seedServices),
     bonus_rules: structuredClone(seedBonusRules),
     waybills: [], transactions: structuredClone(seedTransactions), payrolls: [], shifts: [], absences: [], activity_log: [], clients: [], orders: [],
+    vehicle_types: structuredClone(seedVehicleTypes), vehicle_models: structuredClone(seedVehicleModels), fleet: [],
     seq: 0,
   }
 }

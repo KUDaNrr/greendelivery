@@ -63,3 +63,32 @@ export function loadPlaces(): Promise<Place[]> {
   })
   return promise
 }
+
+function inPolygon([x, y]: Point, poly: Point[]) {
+  let inside = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j]
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
+
+/** Human-readable name for a map point: nearby place, the town it is in, or "near <town>" */
+export function placeName(p: Point, places: Place[]): string {
+  let best: Place | null = null, bd = Infinity
+  for (const pl of places) {
+    if (pl.polygon) continue
+    const d = Math.hypot(pl.point[0] - p[0], pl.point[1] - p[1])
+    if (d < bd) { bd = d; best = pl }
+  }
+  const town = places.find(pl => pl.polygon && inPolygon(p, pl.polygon))
+  if (best && bd < 45) return town && !best.name.includes(town.name) ? `${town.name}, ${best.name}` : best.name
+  if (town) return town.name
+  let near: Place | null = null, nd = Infinity
+  for (const pl of places) {
+    if (!pl.polygon) continue
+    const d = Math.hypot(pl.point[0] - p[0], pl.point[1] - p[1])
+    if (d < nd) { nd = d; near = pl }
+  }
+  return near ? `Трасса, около: ${near.name}` : 'Точка на карте'
+}

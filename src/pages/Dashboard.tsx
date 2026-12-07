@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useTable } from '../lib/store'
 import { actionTitle, bonusesFor, endShift, payrollTotal, startShift } from '../lib/actions'
-import { currentPeriod, fmtDateTime, localDay, money, periodOf, periodTitle, shiftHours, statusTitle } from '../lib/calc'
+import { driversOf, currentPeriod, fmtDateTime, localDay, money, periodOf, periodTitle, shiftHours, statusTitle } from '../lib/calc'
 import { Avatar, ErrorBox, Stat, useAction, useEmployees } from '../components/ui'
 
 export default function Dashboard() {
@@ -20,7 +20,7 @@ export default function Dashboard() {
   const myShifts = shifts.filter(s => s.employee_id === me.id)
   const open = myShifts.find(s => !s.ended_at)
   const hours = myShifts.filter(s => periodOf(localDay(s.started_at)) === period).reduce((a, s) => a + shiftHours(s), 0)
-  const myWaybills = waybills.filter(w => w.driver_id === me.id)
+  const myWaybills = waybills.filter(w => driversOf(w).includes(me.id))
   const doneThisMonth = myWaybills.filter(w => w.status === 'approved' && w.approved_at && periodOf(localDay(w.approved_at)) === period)
   const bonus = bonusesFor(period, waybills).get(me.id) ?? 0
   const myPay = payrolls.find(p => p.employee_id === me.id && p.period === period)
@@ -86,7 +86,7 @@ export default function Dashboard() {
             ))}
             {toApprove.map(w => (
               <div key={w.id} className="row between">
-                <span>🗺️ Путевой лист №{w.number} ({name(w.driver_id)}) выполнен, нужно подтвердить</span>
+                <span>🗺️ Путевой лист №{w.number} ({driversOf(w).map(name).join(', ')}) выполнен, нужно подтвердить</span>
                 <Link to={`/waybills/${w.id}`}>Открыть</Link>
               </div>
             ))}

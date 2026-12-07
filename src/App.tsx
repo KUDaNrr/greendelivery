@@ -17,6 +17,7 @@ import About from './pages/About'
 import Settings from './pages/Settings'
 import Access from './pages/Access'
 import Orders from './pages/Orders'
+import Fleet from './pages/Fleet'
 import { ClientOrder, MyOrders } from './pages/ClientOrders'
 import type { Perm } from './lib/types'
 
@@ -26,6 +27,7 @@ const STAFF_NAV: NavItem[] = [
   { to: '/', title: 'Главная', icon: '🏠', need: 'staff_member' },
   { to: '/orders', title: 'Заказы клиентов', icon: '📦', need: 'staff_member' },
   { to: '/waybills', title: 'Путевые листы', icon: '🗺️', need: 'staff_member' },
+  { to: '/fleet', title: 'Автопарк', icon: '🚛', need: 'staff_member' },
   { to: '/staff', title: 'Сотрудники', icon: '👥', need: 'staff_member' },
   { to: '/stats', title: 'Статистика', icon: '📊', need: 'staff_member' },
   { to: '/payroll', title: 'Зарплаты', icon: '💰', need: 'staff_member' },
@@ -112,6 +114,7 @@ function Shell() {
           <Route path="/orders" element={<Guard need="staff_member"><Orders /></Guard>} />
           <Route path="/waybills" element={<Guard need="staff_member"><Waybills /></Guard>} />
           <Route path="/waybills/:id" element={<Guard need="staff_member"><WaybillEdit /></Guard>} />
+          <Route path="/fleet" element={<Guard need="staff_member"><Fleet /></Guard>} />
           <Route path="/staff" element={<Guard need="staff_member"><Staff /></Guard>} />
           <Route path="/stats" element={<Guard need="staff_member"><Stats /></Guard>} />
           <Route path="/payroll" element={<Guard need="staff_member"><Payroll /></Guard>} />

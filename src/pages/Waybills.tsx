@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useTable } from '../lib/store'
-import { fmtDateTime, money, statusTitle } from '../lib/calc'
+import { driversOf, fmtDateTime, money, statusTitle } from '../lib/calc'
 import type { WaybillStatus } from '../lib/types'
 import { useEmployees } from '../components/ui'
 
@@ -20,7 +20,7 @@ export default function Waybills() {
 
   const list = waybills
     .filter(w => !status || w.status === status)
-    .filter(w => !mine || w.driver_id === me?.id)
+    .filter(w => !mine || driversOf(w).includes(me?.id ?? ''))
     .sort((a, b) => b.number - a.number)
 
   return (
@@ -45,7 +45,7 @@ export default function Waybills() {
                 <td><Link to={`/waybills/${w.id}`}>№{w.number}</Link></td>
                 <td>{w.from_label || '?'} → {w.to_label || '?'}</td>
                 <td>{w.cargo || '—'}{w.client && <div className="muted small">{w.client}</div>}</td>
-                <td>{name(w.driver_id)}</td>
+                <td>{driversOf(w).map(name).join(', ') || '—'}</td>
                 <td>{w.distance_km}</td>
                 <td className="nowrap">{money(w.price)}</td>
                 <td className="nowrap">{w.bonus ? money(w.bonus) : '—'}</td>

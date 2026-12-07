@@ -8,6 +8,7 @@ import { fmtDateTime, money } from '../lib/calc'
 import type { Order, OrderStatus } from '../lib/types'
 import { ErrorBox, Field, Modal, PageHead, useAction, useEmployees } from '../components/ui'
 import { orderStatus } from './ClientOrders'
+import { Photo, useVehicles } from '../components/vehicles'
 
 export default function Orders() {
   const { can, me } = useAuth()
@@ -16,6 +17,7 @@ export default function Orders() {
   const { rows: services } = useTable('services')
   const { rows: waybills } = useTable('waybills')
   const { name } = useEmployees()
+  const { typeOf, typePhoto } = useVehicles()
   const nav = useNavigate()
   const [status, setStatus] = useState<'' | 'open' | OrderStatus>('open')
   const [reject, setReject] = useState<Order | null>(null)
@@ -57,6 +59,12 @@ export default function Orders() {
                 <span className={st.badge}>{st.title}</span>
               </div>
               <div className="muted">{services.find(s => s.id === o.service_id)?.name ?? '—'}{o.cargo ? ` · ${o.cargo}` : ''}{o.weight_t ? ` · ${o.weight_t} т` : ''}{o.distance_km ? ` · ~${o.distance_km} км` : ''}</div>
+              {o.vehicle_type_id && (
+                <div className="row nowrap">
+                  <Photo small src={typePhoto(o.vehicle_type_id)} alt="" />
+                  <span>{typeOf(o.vehicle_type_id)?.icon} <b>{typeOf(o.vehicle_type_id)?.name ?? 'Транспорт'}</b> × {o.vehicles ?? 1}</span>
+                </div>
+              )}
               <div className="row between">
                 <div>
                   👤 <b>{c?.nickname ?? '—'}</b>{c?.full_name ? <span className="muted"> · {c.full_name}</span> : null}
