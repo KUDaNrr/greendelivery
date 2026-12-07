@@ -19,11 +19,15 @@ const KINDS: { os: Os; test: RegExp; title: string; icon: string; hint: string }
 
 let cache: Promise<Release | null> | null = null
 function loadRelease(): Promise<Release | null> {
-  cache ??= fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
-    .then(r => (r.ok ? r.json() : null))
-    .then(j => j && {
-      version: String(j.tag_name ?? '').replace(/^desktop-/, ''),
-      assets: (j.assets ?? []).map((a: { name: string; browser_download_url: string; size: number }) => ({ name: a.name, url: a.browser_download_url, size: a.size })),
+  // Newest published release with files; pre-releases count too (releases/latest skips them)
+  cache ??= fetch(`https://api.github.com/repos/${REPO}/releases?per_page=10`)
+    .then(r => (r.ok ? r.json() : []))
+    .then((list: { draft: boolean; tag_name: string; assets: { name: string; browser_download_url: string; size: number }[] }[]) => {
+      const j = list.find(r => !r.draft && r.assets?.length)
+      return j ? {
+        version: String(j.tag_name ?? '').replace(/^desktop-/, ''),
+        assets: j.assets.map(a => ({ name: a.name, url: a.browser_download_url, size: a.size })),
+      } : null
     })
     .catch(() => null)
   return cache
