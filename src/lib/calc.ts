@@ -98,6 +98,3 @@ export const statusTitle: Record<Waybill['status'], string> = {
 
 export const accessTitle = { employee: 'Сотрудник', manager: 'Руководство отдела', leader: 'Руководство' }
 
-/** Hours of a shift (open shifts count until now) */
-export const shiftHours = (s: { started_at: string; ended_at: string | null }) =>
-  ((s.ended_at ? new Date(s.ended_at) : new Date()).getTime() - new Date(s.started_at).getTime()) / 3.6e6

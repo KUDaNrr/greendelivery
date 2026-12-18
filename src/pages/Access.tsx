@@ -65,7 +65,7 @@ function People() {
                     </select>
                   </td>
                   <td className="small">
-                    {perms.length === 0 ? <span className="muted">Только своё: смены, рейсы, зарплата</span>
+                    {perms.length === 0 ? <span className="muted">Только своё: рейсы, зарплата</span>
                       : <div className="row" style={{ gap: 4 }}>{perms.map(k => <span key={k} className="badge blue">{PERMS.find(x => x.key === k)?.title}</span>)}</div>}
                   </td>
                   <td><label className="check"><input type="checkbox" disabled={busy || !amAdmin} title={amAdmin ? undefined : 'Назначать админов может только админ'} checked={e.is_admin} onChange={x => setAdmin(e, x.target.checked)} /> {e.is_admin ? <span className="badge green">админ</span> : ''}</label></td>

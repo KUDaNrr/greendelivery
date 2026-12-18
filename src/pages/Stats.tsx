@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { db, useTable } from '../lib/store'
 import { actionTitle, log } from '../lib/actions'
-import { driversOf, currentPeriod, fmtDate, fmtDateTime, localDay, money, periodOf, shiftHours, today } from '../lib/calc'
+import { driversOf, currentPeriod, fmtDate, fmtDateTime, localDay, money, periodOf, today } from '../lib/calc'
 import type { Absence } from '../lib/types'
 import GameOnline from './GameOnline'
 import { EmployeeSelect, ErrorBox, Field, Modal, PeriodPicker, lastPeriods, useAction, useEmployees } from '../components/ui'
@@ -34,7 +34,6 @@ export default function Stats() {
 }
 
 function People({ period }: { period: string }) {
-  const { rows: shifts } = useTable('shifts')
   const { rows: waybills } = useTable('waybills')
   const { rows: absences } = useTable('absences')
   const { rows: positions } = useTable('positions')
@@ -42,33 +41,30 @@ function People({ period }: { period: string }) {
 
   const inP = (s: string | null) => !!s && periodOf(localDay(s)) === period
   const rows = employees.filter(e => e.status === 'active').map(e => {
-    const sh = shifts.filter(s => s.employee_id === e.id && inP(s.started_at))
     const wb = waybills.filter(w => driversOf(w).includes(e.id) && w.status === 'approved' && inP(w.approved_at))
     const ab = absences.filter(a => a.employee_id === e.id && periodOf(a.date) === period)
-    const days = new Set(sh.map(s => localDay(s.started_at))).size
+    const days = new Set(wb.map(w => localDay(w.approved_at!))).size
     return {
       e, pos: positions.find(p => p.id === e.position_id)?.name ?? '—',
-      shifts: sh.length, days, hours: sh.reduce((a, s) => a + shiftHours(s), 0),
-      trips: wb.length, km: wb.reduce((a, w) => a + Number(w.distance_km), 0),
+      days, trips: wb.length,
       revenue: wb.reduce((a, w) => a + w.price, 0), bonus: wb.reduce((a, w) => a + w.bonus, 0),
       absences: ab.filter(a => a.kind === 'unexcused').length, excused: ab.filter(a => a.kind !== 'unexcused').length,
-      last: sh.map(s => s.started_at).sort().at(-1) ?? null,
+      last: wb.map(w => w.approved_at!).sort().at(-1) ?? null,
     }
-  }).sort((a, b) => b.hours - a.hours || b.trips - a.trips)
-  const maxH = Math.max(1, ...rows.map(r => r.hours))
+  }).sort((a, b) => b.trips - a.trips || b.revenue - a.revenue)
+  const maxT = Math.max(1, ...rows.map(r => r.trips))
 
   return (
     <div className="card table-wrap" style={{ padding: 0 }}>
       <table>
-        <thead><tr><th>Сотрудник</th><th>Дней</th><th>Часов</th><th></th><th>Рейсов</th><th>Выручка</th><th>Премии</th><th>Прогулы</th><th>Уваж.</th><th>Был на смене</th></tr></thead>
+        <thead><tr><th>Сотрудник</th><th>Рейсов</th><th></th><th>Дней с рейсами</th><th>Выручка</th><th>Премии</th><th>Прогулы</th><th>Уваж.</th><th>Последний рейс</th></tr></thead>
         <tbody>
           {rows.map(r => (
             <tr key={r.e.id} style={r.days === 0 ? { opacity: .6 } : undefined}>
               <td><b>{r.e.nickname}</b><div className="muted small">{r.pos}</div></td>
-              <td>{r.days}</td>
-              <td>{r.hours.toFixed(1)}</td>
-              <td style={{ width: 120 }}><div className="bar"><div style={{ width: `${(r.hours / maxH) * 100}%` }} /></div></td>
               <td>{r.trips}</td>
+              <td style={{ width: 120 }}><div className="bar"><div style={{ width: `${(r.trips / maxT) * 100}%` }} /></div></td>
+              <td>{r.days}</td>
               <td className="nowrap">{money(r.revenue)}</td>
               <td className="nowrap pos">{money(r.bonus)}</td>
               <td className={r.absences ? 'neg' : 'muted'}>{r.absences}</td>
