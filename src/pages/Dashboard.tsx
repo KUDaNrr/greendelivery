@@ -1,26 +1,21 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useTable } from '../lib/store'
-import { actionTitle, bonusesFor, endShift, payrollTotal, startShift } from '../lib/actions'
-import { driversOf, currentPeriod, currentWeek, fmtDateTime, localDay, money, periodOf, periodTitle, shiftHours, statusTitle } from '../lib/calc'
-import { Avatar, ErrorBox, Stat, useAction, useEmployees } from '../components/ui'
+import { actionTitle, bonusesFor, payrollTotal } from '../lib/actions'
+import { driversOf, currentPeriod, currentWeek, fmtDateTime, localDay, money, periodOf, periodTitle, statusTitle } from '../lib/calc'
+import { Avatar, Stat, useEmployees } from '../components/ui'
 import HonorBoard from '../components/HonorBoard'
 
 export default function Dashboard() {
   const { me, can, position } = useAuth()
-  const { rows: shifts } = useTable('shifts')
   const { rows: waybills } = useTable('waybills')
   const { rows: payrolls } = useTable('payrolls')
   const { rows: log } = useTable('activity_log')
   const { rows: orders } = useTable('orders')
   const { employees, name } = useEmployees()
-  const { busy, error, run } = useAction()
   if (!me) return null
 
   const period = currentPeriod()
-  const myShifts = shifts.filter(s => s.employee_id === me.id)
-  const open = myShifts.find(s => !s.ended_at)
-  const hours = myShifts.filter(s => periodOf(localDay(s.started_at)) === period).reduce((a, s) => a + shiftHours(s), 0)
   const myWaybills = waybills.filter(w => driversOf(w).includes(me.id))
   const doneThisMonth = myWaybills.filter(w => w.status === 'approved' && w.approved_at && periodOf(localDay(w.approved_at)) === period)
   const week = currentWeek()
@@ -31,7 +26,6 @@ export default function Dashboard() {
   const pendingPeople = can('staff') ? employees.filter(e => e.link_status === 'pending' || e.status === 'pending') : []
   const toApprove = can('waybills') ? waybills.filter(w => w.status === 'done') : []
   const newOrders = can('orders') ? orders.filter(o => o.status === 'new') : []
-  const onShift = shifts.filter(s => !s.ended_at)
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -45,15 +39,8 @@ export default function Dashboard() {
               <div className="sub">{position?.name ?? 'Сотрудник'} · {periodTitle(period)}</div>
             </div>
           </div>
-          <div className="row">
-            {open
-              ? <><span className="badge green live">На смене с {fmtDateTime(open.started_at)}</span>
-                  <button className="big" disabled={busy} onClick={() => run(() => endShift(me, open.id))}>⏹ Закончить смену</button></>
-              : <button className="primary big" disabled={busy} onClick={() => run(() => startShift(me))}>▶ Начать смену</button>}
-          </div>
         </div>
       </div>
-      <ErrorBox error={error} />
 
       <div className="grid g4">
         <Link to="/waybills/new" className="tile"><div className="chip">🗺️</div><div><b>Новый путевой лист</b><span>Маршрут по карте и расчёт цены</span></div></Link>
@@ -64,7 +51,7 @@ export default function Dashboard() {
 
       <div className="grid g4">
         <Stat icon="🚚" tone="blue" label={`Рейсов за ${periodTitle(period).toLowerCase()}`} value={doneThisMonth.length} />
-        <Stat icon="⏱️" tone="violet" label="Часов на смене" value={hours.toFixed(1)} />
+        <Stat icon="🛣️" tone="violet" label="Активных рейсов" value={active.length} />
         <Stat icon="⭐" tone="pos" label="Премия за неделю" value={money(bonus)} />
         <Stat icon="💵" tone="yellow" label="К выплате за неделю" value={myPay ? money(payrollTotal(myPay)) : money((position?.salary ?? 0) + bonus)} />
         <Stat icon="⚠️" tone={me.warnings ? 'neg' : 'blue'} label="Выговоры" value={`${me.warnings}/3`} />
@@ -114,11 +101,7 @@ export default function Dashboard() {
           )}
         </div>
         <div className="card">
-          <h2>🟢 Сейчас на смене ({onShift.length})</h2>
-          {onShift.length === 0 ? <div className="empty">Никого нет</div> : (
-            <div className="row">{onShift.map(s => <span key={s.id} className="badge green">{name(s.employee_id)}</span>)}</div>
-          )}
-          <h2 className="mt">🕑 Последние события</h2>
+          <h2>🕑 Последние события</h2>
           <div className="stack small" style={{ gap: 6 }}>
             {[...log].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12).map(l => (
               <div key={l.id}>

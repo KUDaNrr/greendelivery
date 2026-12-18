@@ -57,7 +57,7 @@ export default function ForStaff() {
         <div className="stack" style={{ gap: 16 }}>
           <div className="card stack">
             <h2 style={{ margin: 0 }}>💻 Приложение для компьютера</h2>
-            <div className="muted">Рабочий кабинет в отдельном окне: путевые, смены и зарплата всегда под рукой.</div>
+            <div className="muted">Рабочий кабинет в отдельном окне: путевые, рейсы и зарплата всегда под рукой.</div>
             <AppDownload />
           </div>
         </div>

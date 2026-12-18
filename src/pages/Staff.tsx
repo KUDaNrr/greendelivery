@@ -209,7 +209,7 @@ function EmployeeModal({ value, onClose }: { value: Partial<Employee>; onClose: 
           <button className="primary" disabled={busy} onClick={save}>Сохранить</button>
         </div>
       </div>
-      {!isNew && canRoles && !confirmDel && <div className="muted small mt">Удаление стирает сотрудника, его смены, выговоры и выплаты. Путевые листы и операции останутся без имени. Чтобы сохранить историю, лучше поставить статус «Уволен».</div>}
+      {!isNew && canRoles && !confirmDel && <div className="muted small mt">Удаление стирает сотрудника, его выговоры и выплаты. Путевые листы и операции останутся без имени. Чтобы сохранить историю, лучше поставить статус «Уволен».</div>}
     </Modal>
   )
 }

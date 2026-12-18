@@ -77,16 +77,6 @@ export async function payPayroll(p: Payroll, employee: Employee | undefined, me:
   await log(me, 'salary_paid', `${total}`, p.employee_id)
 }
 
-export async function startShift(me: Employee) {
-  await db.insert('shifts', { employee_id: me.id, started_at: new Date().toISOString(), ended_at: null })
-  await log(me, 'shift_start')
-}
-
-export async function endShift(me: Employee, shiftId: string) {
-  await db.update('shifts', shiftId, { ended_at: new Date().toISOString() })
-  await log(me, 'shift_end')
-}
-
 export const actionTitle: Record<string, string> = {
   register: 'зарегистрировался',
   shift_start: 'начал смену',
