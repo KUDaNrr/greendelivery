@@ -11,6 +11,7 @@ import MapView from '../components/MapView'
 import { EmployeeSelect, ErrorBox, Field, useAction, useEmployees } from '../components/ui'
 import { Photo, useVehicles } from '../components/vehicles'
 import { statusBadge } from './Waybills'
+import type { WaybillDoc } from '../lib/waybillDoc'
 
 const blank = (driverId: string | null): Partial<Waybill> => ({
   cargo: '', client: '', service_id: null, from_label: '', to_label: '', route: [], stops: [], distance_km: 0,
@@ -28,6 +29,7 @@ export default function WaybillEdit() {
   const { rows: orders } = useTable('orders')
   const { rows: clients } = useTable('clients')
   const { rows: fleet } = useTable('fleet')
+  const { rows: company } = useTable('company_info')
   const { types, models, typeOf, modelOf } = useVehicles()
   const [params] = useSearchParams()
   const orderId = id === 'new' ? params.get('order') : null
@@ -140,6 +142,31 @@ export default function WaybillEdit() {
   const stops = w.stops ?? []
   const usedVehicles = new Set(crew.map(c => c.vehicle_id).filter(Boolean))
 
+  const docData = (): WaybillDoc => ({
+    company: company[0]?.name ?? 'GreenDelivery',
+    number: w.number ?? 0,
+    status: statusTitle[w.status ?? 'planned'],
+    created: fmtDateTime(w.created_at), started: fmtDateTime(w.started_at), finished: fmtDateTime(w.finished_at), approved: fmtDateTime(w.approved_at),
+    from: w.from_label ?? '', to: w.to_label ?? '',
+    stops: stops.slice(1, -1).map(p => placeName(p, places)).filter(Boolean),
+    cargo: w.cargo ?? '', client: w.client ?? '', weight: w.weight_t ?? 0,
+    service: service?.name ?? '',
+    modifiers: (service?.modifiers ?? []).filter(m => (w.modifiers ?? []).includes(m.key)).map(m => m.title),
+    crew: crew.map(c => {
+      const t = typeOf(crewType(c, fleet, models))
+      return { driver: c.driver_id ? name(c.driver_id) : '', vehicle: vehicleTitle(c.vehicle_id) || (t ? t.name : ''), call: t ? money(t.call_price) : '' }
+    }),
+    price: money(w.price ?? 0), notes: w.notes ?? '',
+    dispatcher: w.created_by ? name(w.created_by) : '', approvedBy: w.approved_by ? name(w.approved_by) : '',
+  })
+  const exportDoc = (kind: 'pdf' | 'png' | 'doc') => run(async () => {
+    const m = await import('../lib/waybillDoc')
+    const d = docData()
+    if (kind === 'pdf') await m.downloadPdf(d)
+    else if (kind === 'png') await m.downloadPng(d)
+    else m.downloadDoc(d)
+  })
+
   return (
     <div className="stack" style={{ gap: 16 }}>
       <div className="row between">
@@ -150,6 +177,11 @@ export default function WaybillEdit() {
           {!isNew && <span className={statusBadge[w.status!]}>{statusTitle[w.status!]}</span>}
         </div>
         <div className="row">
+          {!isNew && <div className="row" style={{ gap: 6 }}>
+            <button className="ghost" disabled={busy} onClick={() => exportDoc('pdf')} title="Бланк путевого листа в PDF">📄 PDF</button>
+            <button className="ghost" disabled={busy} onClick={() => exportDoc('png')} title="Картинкой: удобно отправить в ВК или на форум">🖼 Картинка</button>
+            <button className="ghost" disabled={busy} onClick={() => exportDoc('doc')} title="Документ Word">📝 Word</button>
+          </div>}
           {editable && <button className="primary" disabled={busy} onClick={save}>{isNew ? 'Создать' : 'Сохранить'}</button>}
           {!isNew && w.status === 'planned' && (manager || mineOrCreated) && <button disabled={busy} onClick={() => setStatus('in_progress', 'waybill_started')}>🚚 Выехать</button>}
           {!isNew && w.status === 'in_progress' && (manager || mineOrCreated) && <button disabled={busy} onClick={() => setStatus('done', 'waybill_done')}>🏁 Завершить рейс</button>}
