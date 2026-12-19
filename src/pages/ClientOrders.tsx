@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth'
 import { ReviewForm, Stars } from './Reviews'
 import { db, useTable } from '../lib/store'
 import { fmtDateTime, money, servicePrice } from '../lib/calc'
-import { loadPlaces, placeName, type Place } from '../lib/wikimap'
+import { isGenericLabel, loadPlaces, placeName, type Place } from '../lib/wikimap'
 import { buildRoute } from '../lib/roads'
 import type { Order, OrderStatus, Point } from '../lib/types'
 import { ErrorBox, Field, Modal, PageHead, useAction } from '../components/ui'
@@ -49,8 +49,8 @@ export function ClientOrder() {
     const route = buildRoute(stops)
     set({
       stops, route, distance_km: 0,
-      from_label: stops[0] ? placeName(stops[0], places) : '',
-      to_label: stops.length > 1 ? placeName(stops[stops.length - 1], places) : '',
+      from_label: stops[0] ? placeName(stops[0], places) || (isGenericLabel(o.from_label) ? '' : o.from_label) : '',
+      to_label: stops.length > 1 ? placeName(stops[stops.length - 1], places) || (isGenericLabel(o.to_label) ? '' : o.to_label) : '',
     })
   }
 
