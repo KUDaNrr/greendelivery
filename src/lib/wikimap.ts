@@ -1,9 +1,21 @@
-// Live data from the server wiki map (https://wiki.greentech-rp.com/pages/map.html).
+// Data from the server wiki map (https://wiki.greentech-rp.com/pages/map.html).
+// A copy saved on our site (public/map, see scripts/snapshot-wiki.mjs) is used first, so the map
+// still works when the wiki is down; without the copy everything is read live from the wiki.
 // The map is a single 3072×3072 image; places are in map pixel coordinates (y grows down).
 import type { Point } from './types'
 
 export const WIKI = 'https://wiki.greentech-rp.com'
 export const MAP_IMAGE = `${WIKI}/images/map/map.png`
+export const MAP_IMAGE_LOCAL = './map/map.png'
+
+/** Label that says nothing about the place (old waybills saved while the wiki was down) */
+export const isGenericLabel = (s: string | null | undefined) => !s?.trim() || s.trim() === 'Точка на карте'
+
+/** Vehicle photo: our saved copy first, the wiki as the fallback */
+export function vehiclePhoto(url?: string) {
+  const m = url?.match(/wiki\.greentech-rp\.com\/images\/vehicles\/(\d+)\.png/)
+  return m ? [`./map/vehicles/${m[1]}.png`, url!] : url ? [url] : []
+}
 export const MAP_SIZE = 3072
 
 export interface Place { name: string; kind: string; point: Point; address?: string; polygon?: Point[] }
@@ -31,7 +43,15 @@ function centroid(pts: Point[]): Point {
  */
 export function loadPlaces(): Promise<Place[]> {
   if (promise) return promise
-  promise = new Promise<Place[]>(resolve => {
+  promise = fetch('./map/places.json', { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : null))
+    .catch(() => null)
+    .then((saved: Place[] | null) => (Array.isArray(saved) && saved.length ? saved : loadFromWiki()))
+  return promise
+}
+
+function loadFromWiki(): Promise<Place[]> {
+  return new Promise<Place[]>(resolve => {
     const frame = document.createElement('iframe')
     frame.setAttribute('sandbox', 'allow-scripts')
     frame.style.display = 'none'
@@ -61,7 +81,6 @@ export function loadPlaces(): Promise<Place[]> {
     window.addEventListener('message', onMsg)
     document.body.appendChild(frame)
   })
-  return promise
 }
 
 function inPolygon([x, y]: Point, poly: Point[]) {
@@ -90,5 +109,5 @@ export function placeName(p: Point, places: Place[]): string {
     const d = Math.hypot(pl.point[0] - p[0], pl.point[1] - p[1])
     if (d < nd) { nd = d; near = pl }
   }
-  return near ? `Трасса, около: ${near.name}` : 'Точка на карте'
+  return near ? `Трасса, около: ${near.name}` : ''
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { MAP_IMAGE, MAP_SIZE, type Place } from '../lib/wikimap'
+import { MAP_IMAGE, MAP_IMAGE_LOCAL, MAP_SIZE, type Place } from '../lib/wikimap'
 import type { Point } from '../lib/types'
 
 // map pixel (x right, y down) <-> Leaflet CRS.Simple latlng
@@ -44,6 +44,7 @@ export default function MapView({ stops, route, places, editable, onStopsChange,
   const routeLayer = useRef<L.LayerGroup | null>(null)
   const placesLayer = useRef<L.LayerGroup | null>(null)
   const [mode, setMode] = useState<Mode>('auto')
+  const [noImage, setNoImage] = useState(false)
   const cb = useRef({ stops, onStopsChange, editable, mode })
   cb.current = { stops, onStopsChange, editable, mode }
 
@@ -59,7 +60,9 @@ export default function MapView({ stops, route, places, editable, onStopsChange,
   useEffect(() => {
     const m = L.map(el.current!, { crs: L.CRS.Simple, minZoom: -3, maxZoom: 2, zoomSnap: 0.25, attributionControl: false })
     const bounds: L.LatLngBoundsExpression = [[0, 0], [MAP_SIZE, MAP_SIZE]]
-    L.imageOverlay(MAP_IMAGE, bounds).addTo(m)
+    // Our saved copy first, then the wiki
+    const overlay = L.imageOverlay(MAP_IMAGE_LOCAL, bounds).addTo(m)
+    overlay.once('error', () => { overlay.once('error', () => setNoImage(true)); overlay.setUrl(MAP_IMAGE) })
     m.fitBounds(bounds)
     m.setMaxBounds(L.latLngBounds([[-500, -500], [MAP_SIZE + 500, MAP_SIZE + 500]]))
     placesLayer.current = L.layerGroup().addTo(m)
@@ -154,6 +157,7 @@ export default function MapView({ stops, route, places, editable, onStopsChange,
         </div>
       )}
       <div ref={el} className="map" style={{ height }} />
+      {noImage && <div className="muted small">Картинка карты не загрузилась: вики сервера сейчас недоступна. Маршрут по дорогам всё равно строится.</div>}
     </div>
   )
 }

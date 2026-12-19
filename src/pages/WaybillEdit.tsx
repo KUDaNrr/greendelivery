@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth'
 import { db, useTable } from '../lib/store'
 import { approveWaybill, log, syncOrder } from '../lib/actions'
 import { callTotal, crewOf, crewType, driversOf, fmtDateTime, money, servicePrice, statusTitle, waybillBonus } from '../lib/calc'
-import { loadPlaces, placeName, type Place } from '../lib/wikimap'
+import { isGenericLabel, loadPlaces, placeName, type Place } from '../lib/wikimap'
 import { buildRoute } from '../lib/roads'
 import type { CrewMember, Point, Waybill } from '../lib/types'
 import MapView from '../components/MapView'
@@ -49,6 +49,15 @@ export default function WaybillEdit() {
   const saved = waybills.find(x => x.id === id)
 
   useEffect(() => { loadPlaces().then(setPlaces) }, [])
+  // Labels saved without the wiki ("Точка на карте" or empty) get a real address once places are known
+  useEffect(() => {
+    if (!places.length || !w) return
+    const st = w.stops ?? []
+    const from = isGenericLabel(w.from_label) && st[0] ? placeName(st[0], places) : ''
+    const to = isGenericLabel(w.to_label) && st.length > 1 ? placeName(st[st.length - 1], places) : ''
+    if (from || to) setW(prev => prev && ({ ...prev, ...(from ? { from_label: from } : {}), ...(to ? { to_label: to } : {}) }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [places, w?.id])
   useEffect(() => { if (!isNew && saved) setW({ ...saved, crew: crewOf(saved) }) }, [isNew, saved])
   useEffect(() => {
     if (!order || prefilled) return
@@ -85,8 +94,8 @@ export default function WaybillEdit() {
     const route = buildRoute(stops)
     set({
       stops, route, distance_km: 0,
-      from_label: stops[0] ? placeName(stops[0], places) : w.from_label,
-      to_label: stops.length > 1 ? placeName(stops[stops.length - 1], places) : w.to_label,
+      from_label: stops[0] ? placeName(stops[0], places) || (isGenericLabel(w.from_label) ? '' : w.from_label) : w.from_label,
+      to_label: stops.length > 1 ? placeName(stops[stops.length - 1], places) || (isGenericLabel(w.to_label) ? '' : w.to_label) : w.to_label,
     })
   }
   const setCrew = (next: CrewMember[]) => set({ crew: next })
@@ -157,12 +166,15 @@ export default function WaybillEdit() {
   const stops = w.stops ?? []
   const usedVehicles = new Set(crew.map(c => c.vehicle_id).filter(Boolean))
 
+  /** Saved label, or the address worked out from the map point when the label says nothing */
+  const labelOf = (label: string | null | undefined, p?: Point) =>
+    !isGenericLabel(label) ? label!.trim() : p && places.length ? placeName(p, places) : ''
   const docData = (): WaybillDoc => ({
     company: company[0]?.name ?? 'GreenDelivery',
     number: w.number ?? 0,
     status: statusTitle[w.status ?? 'planned'],
     created: fmtDateTime(w.created_at), started: fmtDateTime(w.started_at), finished: fmtDateTime(w.finished_at), approved: fmtDateTime(w.approved_at),
-    from: w.from_label ?? '', to: w.to_label ?? '',
+    from: labelOf(w.from_label, stops[0]), to: labelOf(w.to_label, stops.length > 1 ? stops[stops.length - 1] : undefined),
     stops: stops.slice(1, -1).map(p => placeName(p, places)).filter(Boolean),
     cargo: w.cargo ?? '', client: w.client ?? '', weight: w.weight_t ?? 0,
     service: service?.name ?? '',

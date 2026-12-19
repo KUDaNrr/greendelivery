@@ -1,4 +1,5 @@
 // Shared vehicle UI: type cards with photos, model cards like on the server wiki.
+import { vehiclePhoto } from '../lib/wikimap'
 import { useState, type ReactNode } from 'react'
 import { useTable } from '../lib/store'
 import { money } from '../lib/calc'
@@ -23,11 +24,14 @@ export const fleetStatus: Record<FleetVehicle['status'], { title: string; badge:
 }
 
 export function Photo({ src, alt, small }: { src?: string; alt: string; small?: boolean }) {
-  const [broken, setBroken] = useState<string | null>(null)
-  const ok = src && broken !== src
+  // Saved copy first, then the wiki; after both fail, a placeholder
+  const urls = vehiclePhoto(src)
+  const [failed, setFailed] = useState<{ src?: string; n: number }>({ n: 0 })
+  const n = failed.src === src ? failed.n : 0
+  const url = urls[n]
   return (
     <div className={`vh-photo${small ? ' small' : ''}`}>
-      {ok ? <img src={src} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(src)} /> : <span className="vh-none">🚚</span>}
+      {url ? <img key={url} src={url} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed({ src, n: n + 1 })} /> : <span className="vh-none">🚚</span>}
     </div>
   )
 }
