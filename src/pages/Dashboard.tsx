@@ -5,6 +5,8 @@ import { actionTitle, bonusesFor, payrollTotal } from '../lib/actions'
 import { driversOf, currentPeriod, currentWeek, fmtDateTime, localDay, money, periodOf, periodTitle, statusTitle } from '../lib/calc'
 import { Avatar, Stat, useEmployees } from '../components/ui'
 import HonorBoard from '../components/HonorBoard'
+import Announcements from '../components/Announcements'
+import { MyWarnings, useWarnings } from '../components/Warnings'
 
 export default function Dashboard() {
   const { me, can, position } = useAuth()
@@ -13,6 +15,7 @@ export default function Dashboard() {
   const { rows: log } = useTable('activity_log')
   const { rows: orders } = useTable('orders')
   const { employees, name } = useEmployees()
+  const warns = useWarnings()
   if (!me) return null
 
   const period = currentPeriod()
@@ -42,6 +45,8 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <Announcements />
+
       <div className="grid g4">
         <Link to="/waybills/new" className="tile"><div className="chip">🗺️</div><div><b>Новый путевой лист</b><span>Маршрут по карте и расчёт цены</span></div></Link>
         <Link to="/waybills" className="tile"><div className="chip">📋</div><div><b>Путевые листы</b><span>Все рейсы и их статусы</span></div></Link>
@@ -54,8 +59,10 @@ export default function Dashboard() {
         <Stat icon="🛣️" tone="violet" label="Активных рейсов" value={active.length} />
         <Stat icon="⭐" tone="pos" label="Премия за неделю" value={money(bonus)} />
         <Stat icon="💵" tone="yellow" label="К выплате за неделю" value={myPay ? money(payrollTotal(myPay)) : money((position?.salary ?? 0) + bonus)} />
-        <Stat icon="⚠️" tone={me.warnings ? 'neg' : 'blue'} label="Выговоры" value={`${me.warnings}/3`} />
+        <Stat icon="⚠️" tone={warns.count(me) ? 'neg' : 'blue'} label="Выговоры" value={`${warns.count(me)}/3`} />
       </div>
+
+      <MyWarnings />
 
       <HonorBoard />
 

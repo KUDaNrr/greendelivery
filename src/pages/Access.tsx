@@ -64,7 +64,7 @@ function People() {
                       {sorted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
                   </td>
-                  <td className="small">
+                  <td className="small" style={{ minWidth: 300 }}>
                     {perms.length === 0 ? <span className="muted">Только своё: рейсы, зарплата</span>
                       : <div className="row" style={{ gap: 4 }}>{perms.map(k => <span key={k} className="badge blue">{PERMS.find(x => x.key === k)?.title}</span>)}</div>}
                   </td>

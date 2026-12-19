@@ -12,6 +12,9 @@ import { EmployeeSelect, ErrorBox, Field, useAction, useEmployees } from '../com
 import { Photo, useVehicles } from '../components/vehicles'
 import { statusBadge } from './Waybills'
 import type { WaybillDoc } from '../lib/waybillDoc'
+import { supabase } from '../lib/backend'
+import { sendWaybillToVk } from '../lib/vkWaybill'
+import type { VkNotify } from '../components/VkNotifySettings'
 
 const blank = (driverId: string | null): Partial<Waybill> => ({
   cargo: '', client: '', service_id: null, from_label: '', to_label: '', route: [], stops: [], distance_km: 0,
@@ -40,6 +43,7 @@ export default function WaybillEdit() {
   const [w, setW] = useState<Partial<Waybill> | null>(id === 'new' ? blank(me?.id ?? null) : null)
   const [manualPrice, setManualPrice] = useState(false)
   const { busy, error, run } = useAction()
+  const [vkNote, setVkNote] = useState('')
   const manager = can('waybills')
   const isNew = id === 'new'
   const saved = waybills.find(x => x.id === id)
@@ -134,6 +138,17 @@ export default function WaybillEdit() {
     const p = payload()
     await db.update('waybills', w.id!, p)
     await approveWaybill({ ...(w as Waybill), ...p, price } as Waybill, rules, me!)
+    const vkCfg = company[0]?.settings?.vk_notify as VkNotify | undefined
+    if (supabase && vkCfg?.enabled && vkCfg.events?.waybill_image) {
+      const d = { ...docData(), status: statusTitle.approved, approved: fmtDateTime(new Date().toISOString()), approvedBy: me!.nickname }
+      setVkNote('Отправляю путевой лист в беседу ВК…')
+      sendWaybillToVk(w.id!, d).then(() => setVkNote('✅ Путевой лист отправлен в беседу ВК'), e => setVkNote('⚠️ ' + (e instanceof Error ? e.message : String(e))))
+    }
+  })
+  const toVk = () => run(async () => {
+    setVkNote('Отправляю путевой лист в беседу ВК…')
+    try { await sendWaybillToVk(w.id!, docData()) } catch (e) { setVkNote(''); throw e }
+    setVkNote('✅ Путевой лист отправлен в беседу ВК')
   })
   const remove = () => run(async () => { await db.remove('waybills', w.id!); nav('/waybills') })
 
@@ -181,6 +196,7 @@ export default function WaybillEdit() {
             <button className="ghost" disabled={busy} onClick={() => exportDoc('pdf')} title="Бланк путевого листа в PDF">📄 PDF</button>
             <button className="ghost" disabled={busy} onClick={() => exportDoc('png')} title="Картинкой: удобно отправить в ВК или на форум">🖼 Картинка</button>
             <button className="ghost" disabled={busy} onClick={() => exportDoc('doc')} title="Документ Word">📝 Word</button>
+            {manager && supabase && <button className="ghost" disabled={busy} onClick={toVk} title="Отправить картинку путевого листа в беседу сотрудников">📤 В беседу ВК</button>}
           </div>}
           {editable && <button className="primary" disabled={busy} onClick={save}>{isNew ? 'Создать' : 'Сохранить'}</button>}
           {!isNew && w.status === 'planned' && (manager || mineOrCreated) && <button disabled={busy} onClick={() => setStatus('in_progress', 'waybill_started')}>🚚 Выехать</button>}
@@ -192,6 +208,7 @@ export default function WaybillEdit() {
         </div>
       </div>
       <ErrorBox error={error} />
+      {vkNote && <div className="note small">{vkNote}</div>}
 
       <div className="grid wb-grid">
         <div className="stack">

@@ -112,3 +112,9 @@ export function downloadDoc(d: WaybillDoc) {
   const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Путевой лист №${d.number}</title></head><body>${waybillHtml(d)}</body></html>`
   save(new Blob(['\ufeff', html], { type: 'application/msword' }), fileBase(d) + '.doc')
 }
+
+/** JPEG of the form as base64 (no data: prefix), for sending to VK */
+export async function jpegBase64(d: WaybillDoc) {
+  const canvas = await render(d)
+  return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]
+}

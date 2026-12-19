@@ -261,6 +261,37 @@ export interface GameOnline {
   imported_by: string | null
 }
 
+export interface Announcement {
+  id: string
+  title: string
+  body: string
+  pinned: boolean
+  to_vk: boolean
+  created_by: string | null
+  created_at: string
+}
+
+export interface Warning {
+  id: string
+  employee_id: string
+  reason: string
+  issued_by: string | null
+  issued_at: string
+  expires_at: string | null
+  removed_at: string | null
+  removed_by: string | null
+  remove_reason: string
+}
+
+export interface QuizResult {
+  id: string
+  employee_id: string
+  score: number
+  total: number
+  passed: boolean
+  taken_at: string
+}
+
 export interface Tables {
   positions: Position
   employees: Employee
@@ -280,6 +311,9 @@ export interface Tables {
   fleet: FleetVehicle
   reviews: Review
   game_online: GameOnline
+  announcements: Announcement
+  warnings: Warning
+  quiz_results: QuizResult
 }
 export type TableName = keyof Tables
 
@@ -287,4 +321,5 @@ export const TABLES: TableName[] = [
   'positions', 'employees', 'company_info', 'services', 'bonus_rules', 'waybills',
   'transactions', 'payrolls', 'shifts', 'absences', 'activity_log', 'clients', 'orders',
   'vehicle_types', 'vehicle_models', 'fleet', 'reviews', 'game_online',
+  'announcements', 'warnings', 'quiz_results',
 ]

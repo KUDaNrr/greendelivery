@@ -7,8 +7,10 @@ import { driversOf } from '../lib/calc'
 import type { Employee, Position } from '../lib/types'
 import { fmtMinutes } from '../lib/online'
 import { ErrorBox, Modal, useAction, useEmployees } from './ui'
+import { useWarnings } from './Warnings'
+import { useQuizResults } from './Quiz'
 
-export interface PromoRule { from: string; to: string; days: number; trips: number; rating: number; online: number }
+export interface PromoRule { from: string; to: string; days: number; trips: number; rating: number; online: number; quiz?: boolean }
 
 const DEFAULTS: [string, string, number, number, number, number][] = [
   ['Стажёр', 'Водитель', 7, 5, 0, 0],
@@ -22,7 +24,7 @@ export function usePromoRules(): PromoRule[] {
   const saved = company[0]?.settings?.promotions as PromoRule[] | undefined
   if (saved) return saved
   const id = (n: string) => positions.find(p => p.name === n)?.id ?? ''
-  return DEFAULTS.map(([f, t, days, trips, rating, online]) => ({ from: id(f), to: id(t), days, trips, rating, online })).filter(r => r.from && r.to)
+  return DEFAULTS.map(([f, t, days, trips, rating, online]) => ({ from: id(f), to: id(t), days, trips, rating, online, quiz: f === 'Стажёр' })).filter(r => r.from && r.to)
 }
 
 interface Check { label: string; ok: boolean }
@@ -34,6 +36,8 @@ export function usePromotionCandidates(): Candidate[] {
   const { rows: reviews } = useTable('reviews')
   const { rows: online } = useTable('game_online')
   const { employees } = useEmployees()
+  const warns = useWarnings()
+  const quiz = useQuizResults()
   const lastWeek = [...new Set(online.map(o => o.week_start))].sort().pop()
   const now = Date.now()
   return employees.filter(e => e.status === 'active').flatMap(e => {
@@ -49,7 +53,8 @@ export function usePromotionCandidates(): Candidate[] {
       ...(rule.trips ? [{ label: `рейсы ${trips}/${rule.trips}`, ok: trips >= rule.trips }] : []),
       ...(rule.rating ? [{ label: `рейтинг ${rs.length ? rating.toFixed(1) : '—'}/${rule.rating}`, ok: rs.length > 0 && rating >= rule.rating }] : []),
       ...(rule.online ? [{ label: `онлайн ${fmtMinutes(mins)}/${fmtMinutes(rule.online)}`, ok: mins >= rule.online }] : []),
-      { label: `выговоры ${e.warnings}/3`, ok: e.warnings === 0 },
+      ...(rule.quiz ? [{ label: quiz.passed(e.id) ? 'тест сдан' : 'тест не сдан', ok: quiz.passed(e.id) }] : []),
+      { label: `выговоры ${warns.count(e)}/3`, ok: warns.count(e) === 0 },
     ]
     return [{ e, rule, checks, ready: checks.every(c => c.ok) }]
   }).sort((a, b) => Number(b.ready) - Number(a.ready) || b.checks.filter(c => c.ok).length - a.checks.filter(c => c.ok).length)
@@ -116,7 +121,7 @@ function RulesModal({ positions, onClose }: { positions: Position[]; onClose: ()
       <div className="muted small">0 значит, что условие не проверяется. Онлайн берётся за последнюю загруженную неделю из ЛК, в минутах. Выговоров должно быть 0.</div>
       <div className="table-wrap mt">
         <table className="promo-rules">
-          <thead><tr><th>Из</th><th>В</th><th>Стаж, дн.</th><th>Рейсов</th><th>Рейтинг</th><th>Онлайн, мин</th><th></th></tr></thead>
+          <thead><tr><th>Из</th><th>В</th><th>Стаж, дн.</th><th>Рейсов</th><th>Рейтинг</th><th>Онлайн, мин</th><th title="Нужно сдать тест по правилам">Тест</th><th></th></tr></thead>
           <tbody>
             {rules.map((r, i) => (
               <tr key={i}>
@@ -126,6 +131,7 @@ function RulesModal({ positions, onClose }: { positions: Position[]; onClose: ()
                 <td>{num(r.trips, v => upd(i, { trips: v }))}</td>
                 <td>{num(r.rating, v => upd(i, { rating: Math.min(5, v) }), 0.1)}</td>
                 <td>{num(r.online, v => upd(i, { online: v }), 30)}</td>
+                <td><input type="checkbox" checked={!!r.quiz} onChange={e => upd(i, { quiz: e.target.checked })} /></td>
                 <td><button className="ghost" onClick={() => setRules(rules.filter((_, j) => j !== i))}>✕</button></td>
               </tr>
             ))}
