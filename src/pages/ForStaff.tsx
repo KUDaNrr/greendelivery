@@ -5,6 +5,8 @@ import { db, useTable } from '../lib/store'
 import { DEFAULT_STAFF_RULES } from '../lib/seed'
 import { ErrorBox, Modal, useAction } from '../components/ui'
 import { AppDownload } from '../components/AppDownload'
+import QuizCard from '../components/Quiz'
+import { InstallApp } from '../components/InstallApp'
 
 /** Minimal text format: "# Заголовок", "- пункт", blank line = new paragraph */
 export function RulesText({ text }: { text: string }) {
@@ -55,6 +57,8 @@ export default function ForStaff() {
           <div className="muted small">Незнание правил не освобождает от ответственности.</div>
         </div>
         <div className="stack" style={{ gap: 16 }}>
+          <QuizCard />
+          <InstallApp />
           <div className="card stack">
             <h2 style={{ margin: 0 }}>💻 Приложение для компьютера</h2>
             <div className="muted">Рабочий кабинет в отдельном окне: путевые, рейсы и зарплата всегда под рукой.</div>

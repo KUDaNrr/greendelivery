@@ -98,6 +98,7 @@ export const actionTitle: Record<string, string> = {
   online_imported: 'загрузил онлайн из ЛК',
   warning: 'выдал выговор',
   warning_removed: 'снял выговор',
+  announcement: 'опубликовал объявление',
   absence: 'отметил отсутствие',
   transaction: 'добавил операцию',
   order_accepted: 'принял заказ клиента',

@@ -8,6 +8,8 @@ import { Avatar, ErrorBox, Field, Modal, useAction } from '../components/ui'
 import { useDriverRatings } from '../components/HonorBoard'
 import Promotions from '../components/Promotions'
 import { ResetPassword } from '../components/Passwords'
+import { WarningsModal, useWarnings } from '../components/Warnings'
+import { useQuizResults } from '../components/Quiz'
 
 const vkLink = (e: Employee) => e.vk_url || (e.vk_id ? `https://vk.com/id${e.vk_id}` : '')
 
@@ -31,10 +33,9 @@ export default function Staff() {
     .filter(e => !q || `${e.nickname} ${e.full_name} ${posOf(e)?.name}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (posOf(a)?.sort ?? 99) - (posOf(b)?.sort ?? 99) || a.nickname.localeCompare(b.nickname))
 
-  const setWarnings = (e: Employee, n: number) => run(async () => {
-    await db.update('employees', e.id, { warnings: n })
-    await log(me, n > e.warnings ? 'warning' : 'warning_removed', `${n}/3`, e.id)
-  })
+  const warns = useWarnings()
+  const quiz = useQuizResults()
+  const [warnFor, setWarnFor] = useState<Employee | null>(null)
   const approve = (e: Employee) => run(async () => {
     await db.update('employees', e.id, { link_status: 'linked', status: 'active', position_id: e.position_id ?? positions.find(p => p.name === 'Стажёр')?.id ?? null })
     await log(me, 'employee_approved', e.nickname, e.id)
@@ -89,16 +90,13 @@ export default function Staff() {
               const p = posOf(e)
               return (
                 <tr key={e.id} style={e.status === 'fired' ? { opacity: .5 } : undefined}>
-                  <td><div className="row nowrap"><Avatar e={e} /><b>{e.nickname}</b>{e.link_status === 'linked' && <span title="Аккаунт привязан" className="small">✅</span>}</div></td>
+                  <td><div className="row nowrap"><Avatar e={e} /><b>{e.nickname}</b>{e.link_status === 'linked' && <span title="Аккаунт привязан" className="small">✅</span>}{quiz.passed(e.id) && <span title="Сдал тест по правилам" className="small">🎓</span>}</div></td>
                   <td>{e.full_name || <span className="muted">—</span>}</td>
                   <td>{p?.name ?? '—'} {e.status === 'fired' && <span className="badge red">уволен</span>}</td>
                   <td>{vkLink(e) ? <a href={vkLink(e)} target="_blank" rel="noreferrer">профиль</a> : <span className="muted small">{e.note.replace('ВК: ', '') || '—'}</span>}</td>
                   <td className="nowrap">
-                    <span className={e.warnings ? 'neg' : 'muted'}>{e.warnings}/3</span>
-                    {manager && e.status === 'active' && <>
-                      {' '}<button className="ghost" title="Выдать выговор" disabled={e.warnings >= 3} onClick={() => setWarnings(e, e.warnings + 1)}>＋</button>
-                      <button className="ghost" title="Снять выговор" disabled={e.warnings <= 0} onClick={() => setWarnings(e, e.warnings - 1)}>－</button>
-                    </>}
+                    <span className={warns.count(e) ? 'neg' : 'muted'}>{warns.count(e)}/3</span>
+                    {manager && <>{' '}<button className="ghost small" title="Причины, выдать или снять выговор" onClick={() => setWarnFor(e)}>{protectedEmp(e) ? '📋' : '📋 ±'}</button></>}
                   </td>
                   <td className="nowrap">{ratings.get(e.id) ? <span className="gold" title={`${ratings.get(e.id)!.count} отз.`}>★ {ratings.get(e.id)!.avg.toFixed(1)}</span> : <span className="muted">—</span>}</td>
                   <td className="nowrap">{p ? money(p.salary) : '—'}</td>
@@ -113,6 +111,7 @@ export default function Staff() {
       </div>
 
       {edit && <EmployeeModal value={edit} onClose={() => setEdit(null)} />}
+      {warnFor && <WarningsModal employee={warnFor} canEdit={manager && warnFor.status === 'active' && !protectedEmp(warnFor)} onClose={() => setWarnFor(null)} />}
     </div>
   )
 }
@@ -139,7 +138,7 @@ function EmployeeModal({ value, onClose }: { value: Partial<Employee>; onClose: 
     const data = {
       nickname: e.nickname?.trim(), full_name: e.full_name ?? '',
       position_id: canRoles ? e.position_id ?? null : isNew ? trainee?.id ?? null : value.position_id ?? null,
-      vk_url: e.vk_url ?? '', warnings: e.warnings ?? 0, status: e.status ?? 'active',
+      vk_url: e.vk_url ?? '', status: e.status ?? 'active',
       hired_at: e.hired_at ?? today(), note: e.note ?? '',
     }
     if (!data.nickname) throw new Error('Укажите ник')
@@ -171,7 +170,6 @@ function EmployeeModal({ value, onClose }: { value: Partial<Employee>; onClose: 
           )}
         </Field>
         <Field label="Ссылка на ВК"><input value={e.vk_url ?? ''} onChange={x => set({ vk_url: x.target.value })} placeholder="https://vk.com/..." /></Field>
-        <Field label="Выговоры"><input type="number" min={0} max={3} value={e.warnings ?? 0} onChange={x => set({ warnings: Number(x.target.value) })} /></Field>
         <Field label="В штате с"><input type="date" value={e.hired_at ?? ''} onChange={x => set({ hired_at: x.target.value })} /></Field>
         <Field label="Статус">
           <select disabled={self && !me?.is_admin} value={e.status} onChange={x => set({ status: x.target.value as Employee['status'] })}>

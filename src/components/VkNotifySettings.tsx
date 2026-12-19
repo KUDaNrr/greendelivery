@@ -11,6 +11,8 @@ export const VK_EVENTS: [string, string][] = [
   ['waybill_done', '🏁 Путевой лист выполнен, ждёт подтверждения'],
   ['waybill_approved', '✅ Рейс подтверждён'],
   ['review_new', '⭐ Новый отзыв'],
+  ['announcement', '📢 Новое объявление'],
+  ['quiz_passed', '🎓 Стажёр сдал тест по правилам'],
   ['warning', '⚠️ Выговор сотруднику'],
   ['salary_paid', '💰 Выдана зарплата'],
 ]
@@ -65,6 +67,11 @@ export default function VkNotifySettings() {
           <label key={k} className="check"><input type="checkbox" checked={on(k)} onChange={e => setV({ ...v, events: { ...v.events, [k]: e.target.checked } })} /> {t}</label>
         ))}
       </div>
+      <label className="check">
+        <input type="checkbox" checked={v.events?.waybill_image === true} onChange={e => setV({ ...v, events: { ...v.events, waybill_image: e.target.checked } })} />
+        🖼 При подтверждении рейса отправлять картинку путевого листа (вместо текста «Рейс подтверждён»)
+      </label>
+      <div className="muted small">Для картинки в Supabase должна быть установлена функция <code>vk-waybill</code>, а у ключа группы должны быть права «Сообщения сообщества» и «Фотографии».</div>
       <div className="form" style={{ maxWidth: 420 }}>
         <Field label="Номер беседы (peer_id)">
           <input type="number" value={v.peer_id ?? 2000000001} onChange={e => setV({ ...v, peer_id: Number(e.target.value) })} />
