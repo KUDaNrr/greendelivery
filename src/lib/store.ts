@@ -63,4 +63,6 @@ export const db = {
   async remove(t: TableName, id: string | number) {
     await backend.remove(t, id); await load(t)
   },
+  /** Re-read a table now (after a server function changed it) */
+  reload(t: TableName) { return load(t) },
 }

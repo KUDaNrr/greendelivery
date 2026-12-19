@@ -14,6 +14,7 @@ import { statusBadge } from './Waybills'
 import type { WaybillDoc } from '../lib/waybillDoc'
 import { supabase } from '../lib/backend'
 import { sendWaybillToVk } from '../lib/vkWaybill'
+import { signWaybill, useSignatures } from '../components/Signatures'
 import type { VkNotify } from '../components/VkNotifySettings'
 
 const blank = (driverId: string | null): Partial<Waybill> => ({
@@ -43,6 +44,7 @@ export default function WaybillEdit() {
   const [w, setW] = useState<Partial<Waybill> | null>(id === 'new' ? blank(me?.id ?? null) : null)
   const [manualPrice, setManualPrice] = useState(false)
   const { busy, error, run } = useAction()
+  const sigs = useSignatures()
   const [vkNote, setVkNote] = useState('')
   const manager = can('waybills')
   const isNew = id === 'new'
@@ -84,6 +86,9 @@ export default function WaybillEdit() {
 
   const drivers = driversOf({ crew, driver_id: w.driver_id ?? null })
   const mineOrCreated = drivers.includes(me?.id ?? '') || w.created_by === me?.id
+  const signedIds = new Set((saved?.driver_signs ?? w.driver_signs ?? []).map(x => x.id))
+  const iAmDriver = !!me && drivers.includes(me.id)
+  const canSign = !isNew && iAmDriver && !signedIds.has(me!.id) && w.status !== 'cancelled'
   const open = w.status === 'planned' || w.status === 'in_progress'
   const editable = isNew || ((manager || mineOrCreated) && open)
   const crewEditable = isNew || ((manager || w.created_by === me?.id) && open)
@@ -142,6 +147,12 @@ export default function WaybillEdit() {
     await db.update('waybills', w.id!, patch)
     await log(me, action, `№${w.number}`, w.driver_id)
     if (status === 'in_progress' || status === 'done') await syncOrder(w.id!, 'in_progress')
+    // A driver who finishes the trip signs it right away, if his signature is uploaded
+    if (status === 'done' && canSign && sigs.of(me!.id)) await signWaybill({ id: w.id!, driver_signs: saved?.driver_signs ?? [] }, me!.id).catch(() => undefined)
+  })
+  const sign = () => run(async () => {
+    if (!sigs.of(me!.id)) throw new Error('Сначала загрузите свою подпись на странице «Сотрудникам»')
+    await signWaybill({ id: w.id!, driver_signs: saved?.driver_signs ?? [] }, me!.id)
   })
   const approve = () => run(async () => {
     const p = payload()
@@ -149,7 +160,9 @@ export default function WaybillEdit() {
     await approveWaybill({ ...(w as Waybill), ...p, price } as Waybill, rules, me!)
     const vkCfg = company[0]?.settings?.vk_notify as VkNotify | undefined
     if (supabase && vkCfg?.enabled && vkCfg.events?.waybill_image) {
-      const d = { ...docData(), status: statusTitle.approved, approved: fmtDateTime(new Date().toISOString()), approvedBy: me!.nickname }
+      const base = docData()
+      const d = { ...base, status: statusTitle.approved, approved: fmtDateTime(new Date().toISOString()), approvedBy: me!.nickname,
+        signs: { ...base.signs!, approver: sigs.of(me!.id), seal: sigs.seal } }
       setVkNote('Отправляю путевой лист в беседу ВК…')
       sendWaybillToVk(w.id!, d).then(() => setVkNote('✅ Путевой лист отправлен в беседу ВК'), e => setVkNote('⚠️ ' + (e instanceof Error ? e.message : String(e))))
     }
@@ -185,6 +198,12 @@ export default function WaybillEdit() {
     }),
     price: money(w.price ?? 0), notes: w.notes ?? '',
     dispatcher: w.created_by ? name(w.created_by) : '', approvedBy: w.approved_by ? name(w.approved_by) : '',
+    signs: {
+      dispatcher: sigs.of(w.created_by),
+      approver: w.status === 'approved' ? sigs.of(w.approved_by) : undefined,
+      seal: w.status === 'approved' ? sigs.seal : undefined,
+      drivers: drivers.map(id => ({ name: name(id), img: signedIds.has(id) ? sigs.of(id) : undefined })),
+    },
   })
   const exportDoc = (kind: 'pdf' | 'png' | 'doc') => run(async () => {
     const m = await import('../lib/waybillDoc')
@@ -213,6 +232,7 @@ export default function WaybillEdit() {
           {editable && <button className="primary" disabled={busy} onClick={save}>{isNew ? 'Создать' : 'Сохранить'}</button>}
           {!isNew && w.status === 'planned' && (manager || mineOrCreated) && <button disabled={busy} onClick={() => setStatus('in_progress', 'waybill_started')}>🚚 Выехать</button>}
           {!isNew && w.status === 'in_progress' && (manager || mineOrCreated) && <button disabled={busy} onClick={() => setStatus('done', 'waybill_done')}>🏁 Завершить рейс</button>}
+          {canSign && <button disabled={busy} onClick={sign} title="Поставить свою подпись в путевом листе">✍️ Подписать</button>}
           {!isNew && w.status === 'done' && manager && <button className="primary" disabled={busy} onClick={approve}>✅ Подтвердить и начислить премию</button>}
           {!isNew && ['planned', 'in_progress', 'done'].includes(w.status!) && (manager || (mineOrCreated && w.status === 'planned')) &&
             <button className="danger" disabled={busy} onClick={() => setStatus('cancelled', 'waybill_cancelled')}>Отменить</button>}
@@ -272,6 +292,15 @@ export default function WaybillEdit() {
                 {w.started_at && <div>Выезд: {fmtDateTime(w.started_at)}</div>}
                 {w.finished_at && <div>Завершён: {fmtDateTime(w.finished_at)}</div>}
                 {w.approved_at && <div>Подтвердил: {name(w.approved_by)}, {fmtDateTime(w.approved_at)}</div>}
+                <div className="sign-list mt">
+                  <b style={{ color: 'var(--text)' }}>✍️ Подписи</b>
+                  {drivers.map(id => (
+                    <div key={id}>{signedIds.has(id) ? '✅' : '⏳'} {name(id)} (водитель){signedIds.has(id) ? '' : sigs.of(id) ? ': ещё не подписал' : ': подпись не загружена'}</div>
+                  ))}
+                  {w.status === 'approved'
+                    ? <div>{sigs.of(w.approved_by) ? '✅' : '⚠️'} {name(w.approved_by)} (подтвердил){sigs.of(w.approved_by) ? '' : ': подпись не загружена'}{sigs.seal ? ' + печать' : ''}</div>
+                    : manager && !sigs.of(me?.id) && <div>⚠️ Загрузите свою подпись на странице «Сотрудникам», чтобы она стояла при подтверждении</div>}
+                </div>
               </>}
             </div>
           </div>

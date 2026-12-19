@@ -6,6 +6,7 @@ import { DEFAULT_STAFF_RULES } from '../lib/seed'
 import { ErrorBox, Modal, useAction } from '../components/ui'
 import { AppDownload } from '../components/AppDownload'
 import QuizCard from '../components/Quiz'
+import { SignatureCard } from '../components/Signatures'
 import { InstallApp } from '../components/InstallApp'
 
 /** Minimal text format: "# Заголовок", "- пункт", blank line = new paragraph */
@@ -57,6 +58,7 @@ export default function ForStaff() {
           <div className="muted small">Незнание правил не освобождает от ответственности.</div>
         </div>
         <div className="stack" style={{ gap: 16 }}>
+          <SignatureCard />
           <QuizCard />
           <InstallApp />
           <div className="card stack">

@@ -123,7 +123,7 @@ export interface CompanyInfo {
   slogan: string
   about: string
   links: LinkItem[]
-  settings: { km_per_px?: number; currency?: string; staff_rules?: string; show_app?: boolean; promotions?: unknown; vk_notify?: unknown }
+  settings: { km_per_px?: number; currency?: string; staff_rules?: string; show_app?: boolean; promotions?: unknown; vk_notify?: unknown; seal?: string }
   updated_at: string
 }
 
@@ -182,6 +182,8 @@ export interface Waybill {
   finished_at: string | null
   approved_at: string | null
   approved_by: string | null
+  /** Drivers who signed (sign_waybill) */
+  driver_signs?: { id: string; at: string }[]
 }
 
 export interface Transaction {
@@ -261,6 +263,13 @@ export interface GameOnline {
   imported_by: string | null
 }
 
+export interface Signature {
+  id: string
+  employee_id: string
+  image: string
+  updated_at: string
+}
+
 export interface Announcement {
   id: string
   title: string
@@ -314,6 +323,7 @@ export interface Tables {
   announcements: Announcement
   warnings: Warning
   quiz_results: QuizResult
+  signatures: Signature
 }
 export type TableName = keyof Tables
 
@@ -321,5 +331,5 @@ export const TABLES: TableName[] = [
   'positions', 'employees', 'company_info', 'services', 'bonus_rules', 'waybills',
   'transactions', 'payrolls', 'shifts', 'absences', 'activity_log', 'clients', 'orders',
   'vehicle_types', 'vehicle_models', 'fleet', 'reviews', 'game_online',
-  'announcements', 'warnings', 'quiz_results',
+  'announcements', 'warnings', 'quiz_results', 'signatures',
 ]

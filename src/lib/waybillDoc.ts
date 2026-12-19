@@ -22,6 +22,24 @@ export interface WaybillDoc {
   notes: string
   dispatcher: string
   approvedBy: string
+  /** Signature pictures (data URLs); a driver's appears only after they signed */
+  signs?: { dispatcher?: string; approver?: string; seal?: string; drivers: { name: string; img?: string }[] }
+}
+
+/** Name, then the signature line with the signature picture (and the seal) drawn over it */
+const safeImg = (u?: string) => (u && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : undefined)
+
+function signLine(name: string, img?: string, seal?: string) {
+  img = safeImg(img); seal = safeImg(seal)
+  const sig = img ? `<img src="${img}" style="position:absolute;left:4px;bottom:-6px;height:46px;max-width:190px">` : ''
+  const st = seal ? `<img src="${seal}" style="position:absolute;right:6px;bottom:-30px;height:92px;width:92px;object-fit:contain;opacity:.88">` : ''
+  return `${name}<div style="position:relative;height:40px;margin-top:4px;border-bottom:1px solid #13201b">${sig}${st}</div>`
+}
+
+function driverSigns(d: WaybillDoc, drivers: string[]) {
+  const list = d.signs?.drivers.length ? d.signs.drivers : drivers.map(name => ({ name, img: undefined as string | undefined }))
+  if (!list.length) return signLine('')
+  return list.map(x => signLine(esc(x.name), x.img)).join('<div style="height:6px"></div>')
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
@@ -57,8 +75,8 @@ export function waybillHtml(d: WaybillDoc) {
     <tr>${cell('Услуга', esc(d.service) + (d.modifiers.length ? `<span style="font-weight:400"> (${esc(d.modifiers.join(', '))})</span>` : ''), 3)}${cell('Стоимость', esc(d.price), 1)}</tr>
     ${d.notes ? `<tr>${cell('Особые отметки', nl(d.notes), 4)}</tr>` : ''}
     ${section('ПОДПИСИ')}
-    <tr>${cell('Путевой лист выдал (диспетчер)', esc(d.dispatcher) + '<div style="margin-top:18px;border-bottom:1px solid #13201b"></div>', 2)}${cell('Путевой лист получил (водитель)', (drivers[0] ?? '') + '<div style="margin-top:18px;border-bottom:1px solid #13201b"></div>', 2)}</tr>
-    <tr>${cell('Груз сдал / принял (заказчик)', esc(d.client) + '<div style="margin-top:18px;border-bottom:1px solid #13201b"></div>', 2)}${cell('Рейс подтвердил', esc(d.approvedBy) + '<div style="margin-top:18px;border-bottom:1px solid #13201b"></div>', 2)}</tr>
+    <tr>${cell('Путевой лист выдал (диспетчер)', signLine(esc(d.dispatcher), d.signs?.dispatcher), 2)}${cell(drivers.length > 1 ? 'Путевой лист получили (водители)' : 'Путевой лист получил (водитель)', driverSigns(d, drivers), 2)}</tr>
+    <tr>${cell('Груз сдал / принял (заказчик)', signLine(esc(d.client)), 2)}${cell('Рейс подтвердил', signLine(esc(d.approvedBy), d.signs?.approver, d.signs?.seal), 2)}</tr>
   </table>
   <div style="margin-top:22px;font-size:10px;color:#8a9a93;text-align:center">Игровой документ сервера GreenTech RolePlay (CRMP). Компания и события вымышлены, все совпадения случайны.</div>
 </div>`
